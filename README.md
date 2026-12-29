@@ -5,37 +5,34 @@
 [![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](pyproject.toml)
 [![Domain-Neutral](https://img.shields.io/badge/Scope-100%25%20Domain--Neutral%20Deep%20Learning%20Physics-purple.svg)](PAPER.md)
 
-**Gauge-invariant, data-free weight diagnostics, superposition spectral theory, and the Static–Dynamic Layer-Split Law for small neural weight matrices ($d \in \{16, 32\}$) across MLPs, smooth activations (GELU/SiLU/Tanh), Pre-RMSNorm ResMLPs, and Multi-Head Self-Attention Transformers.**
+**Why do tiny neural networks look like random noise the smarter and more compressed they get — and how can you inspect or reuse their weights with zero data?**
 
 > **Navigation:** [English Research Paper (`PAPER.md`)](PAPER.md) · [中文研究论文 (`PAPER_ZH.md`)](PAPER_ZH.md) · [中文说明 (`README_ZH.md`)](README_ZH.md) · [Transparent Pre-Registered Audit & Falsification Ledger (`AUDIT_LOG.md`)](AUDIT_LOG.md)
 
----
-
-## Why Small-Matrix Weight Physics?
-
-Classic single-layer spectral weight diagnostics (**HTSR** / **SETOL**) evaluate power-law tails $\rho(\lambda) \sim \lambda^{-\alpha}$ assuming wide matrices ($d \gg 100$) and orthogonal monosemantic features. At small matrix widths ($d \in \{16, 32\}$), single-layer HTSR suffers three fundamental failures:
-1. **Superposition Flattening Inversion:** Packing $K > d$ superposed features into $d \times d$ weights drives frames toward the Welch bound and **flattens** single-layer singular spectra toward (or below) the white Wishart bulk.
-2. **Gauge Vulnerability:** Single-layer singular values $\sigma_i(W_\ell)$ are broken by functional neuron rescaling $D_\ell \in \mathbb{R}_{>0}^{d_\ell}$ (ReLU) and head-wise invertible transforms $GL(d_h)$ (Transformers).
-3. **Cross-Layer Blindness:** One-sided hidden permutations $\Pi_\ell$ and nonlinearity-breaking hidden orthogonal rotations $Q_\ell \in O(d_\ell)$ collapse test accuracy to chance while leaving every single-layer spectrum `100%` unchanged by construction.
-
-`small_matrix_rmt` replaces brittle single-layer power-law fits with **exact architecture-matched symmetry quotients**, **exact finite-$N$ analytical nulls** (Wishart, $S_d$-QAP, Schur-Lemma Haar-$O(d)$ composition, Cho–Saul), a **null-calibrated continuous structural score `S_struct`** (with no parameters fitted to the evaluation pool and fail-closed missing-pillar handling), and a **data-free weight-space transferability & Layer-1 concept gate (`Z_core`)**.
+> [!NOTE]
+> **Attribution / Scope:** The core conjecture and structural design were proposed by the human author. Proofs, experiments, and audit-log entries were generated with AI assistance and are included for reproducibility. The author cannot independently explain every proof step; readers are encouraged to verify via the provided scripts and [`AUDIT_LOG.md`](AUDIT_LOG.md). This repository is a public record of an AI-assisted conjecture → proof → experiment workflow, not a claim of peer-reviewed correctness.
 
 ---
 
-## TL;DR — The Six Laws (Strictly Separating Theorems, Empirical Laws & Refuted Boundaries)
+## The Paradox in 15 Seconds
 
-All AUROCs below use **strict pre-declared directional signs** (zero post-hoc sign flipping). Across 19 pre-registered criteria (10 Stage 2 + 9 Stage 3), exact verdicts are **`2 CORROBORATED`, `1 OUTCOME A`, `7 PARTIAL`, `9 REFUTED`** ([`AUDIT_LOG.md`](AUDIT_LOG.md)).
+Classic single-layer weight-health metrics (like HTSR / WeightWatcher) expect heavy-tailed singular-value spikes, assuming wide layers and one feature per direction. In tiny layers (`16×16`, `32×32`), packing more features into fewer dimensions forces singular values **flatter** toward random white noise — while scrambling cross-layer wiring destroys accuracy to chance without changing any single layer's spectrum.
 
-1. **Law 1 — Superposition–HTSR Spectral Flattening Paradox (Thms 1a–1b):** Exact ETF dispersion attenuation $\operatorname{CV}^2(\eta) = \frac{d-1}{K-1}\operatorname{CV}^2(a)$ (vanishes iff $\operatorname{CV}^2(a) = o(K/d)$) and Wachter compression $\kappa_2(\tau) = 2 - \tau < 2$ ($\tau = d/K \in (0, 1)$, gap growing monotonically as $K/d \to 1^+$ and vanishing toward MP as $K/d \to \infty$). At fixed load $K = 3d$, increasing superposition pressure (lowering feature density $p_{\text{active}}$) flattens $\kappa_2(W_2)$ monotonically (`3.66 → 1.90` at $d=32$, $\rho = +0.970, p = 3.3\times 10^{-31}$) while *raising* $R^2$. *Boundaries:* Early-stopped wide routers and within-$K=96$ training trajectories ($\rho(\hat{\alpha}_{\text{Hill}}, R^2) = -0.570$) refute `C1`; on Transformers, `T2_ContSeq` is a `PR/d_h` null (`1.005× / 1.060×`) and `T1_Z17`'s `1.48× / 1.75×` normalized ratio has *smaller* absolute `PR` (`1.78 vs 2.40`).
-2. **Law 2 — Decision-Boundary Folding Bifurcation & Dark-Knowledge Bandwidth (Props 2a–2b):** Identical 1-bit scalar-readout networks jump **$11.4\times\text{--}22.0\times$** in Jacobian bending rank $r_{\text{bend}}$ from linear ($\deg_\pm = 1$) to nonlinear ($\deg_\pm \ge 2$) tasks across ReLU, Biased ReLU, GELU, and SiLU (`P2`, `X1` `CORROBORATED`, $p \le 1.8\times 10^{-4}$). Consistent with the Data Processing Inequality, same-data 1-bit teacher distillation adds only `+0.3–1.1%` over fairly tuned scratch (`P3` `REFUTED`), while continuous dark knowledge adds `+1.7–3.9%`.
-3. **Law 3 — Architecture-Matched Functional Symmetry Quotients (Thms 3a–3e):** Machine-precision (`< 4.5e-13`) canonical quotients and invariants across 4 modern families: Grounded Graph-Laplacian $\mathcal{B}$ (with zero-row active-bias folding) for ReLU/Biased ReLU ($\mathcal{G}_{\text{full}}$), un-balanced functional $\mathcal{M}_4$ for GELU/SiLU/Tanh ($\mathcal{G}_{\text{perm}}$), global $O(d)$ / $O(d-1)$ + 1-step block balancing for Pre-RMSNorm/Pre-LN ResMLPs, and bilinear head invariants $M_{QK}^{(h)} = W_Q^{(h)\top}W_K^{(h)}$, $M_{VO}^{(h)} = W_O^{(h)}W_V^{(h)}$ under $(GL(d_h)\times GL(d_h))^H$ + exact finite-$d$ Schur-Lemma Haar-$O(d)$ composition null $Z_{\text{comp}}$ for Transformers.
-4. **Law 4 — Null-Calibrated Continuous Fusion `S_struct`, Weakest-Link `Z_align_min` & Feedforward Memorizer Separation (Prop 4):** Using 5 fixed analytical/Stage-2 constants (no evaluation-pool fitting, fail-closed when pillars are absent), `S_struct` achieves **AUROC `0.9985` ($d=16$, `F1=0.932`) and `1.0000` ($d=32$, `F1=0.985`, `0/10` `mixed_deg23` FN)** on held-out P5a seeds vs. best single-layer HTSR `0.701`. `Z_align_min` catches every valid interior $\Pi_\ell$ in 4L/5L MLPs at **`AUROC = 1.000`** (where `Z_align_max` drops to `0.330`). On **plain feedforward MLPs**, signed `|Z_align|` (`0.996–1.000`) and canonical path-norm (`1.000`, pre-declared $\text{Gen} < \text{Mem}$) separate generalizers from matched-WD memorizers even under non-zero linear correlation ($\rho_1 \in \{0.25, 0.45\}$) where `F_NL` fails. *Boundary:* Memorizer direction **inverts** on Pre-RMSNorm ResMLPs (raw `Z_comp = 0.000`) and `T2_ContSeq` Transformers (raw `Z_comp = 0.000`).
-5. **Law 5 — Multi-Constraint Concept Instantiation $\leftrightarrow$ Extraction (Empirical Law 5):** Under strict label-level Joint-Bayes anti-leakage ($\le 0.55$), joint multi-constraint purification (`PurifyCore`) beats `nn.Linear`-norm-matched `Scratch`/`Memorizer` by **`+7.5%` to `+20.8%`** across MLPs, ResMLPs, and Transformers ($\Delta_{\text{spec}} = +7.0\text{--}27.6\%$), with **`≥ 12×` to `≥ 60×`** right-censored strictly above-chance speedup on $\mathbb{Z}_{17}$.
-6. **Law 6 — Layer-Split Reset Dynamics & Data-Free Transferability Gating (Empirical Law 6a–6b / P7):** Extending classic early-general / late-specific transfer (Yosinski et al., 2014) to zero-correlated algorithmic constraints, **4 of 7 cells (all 4 deep MLPs) show statistically significant interior optima** (`+3.3%` to `+9.8%` over `Keep All`, surviving zero-leakage LOSO testing, $p \le 5.9\times 10^{-3}$), while **3 of 7** (ResMLP $p=0.064$, `T1_Z17` LOSO $p=0.77$, `T2_ContSeq` $p=0.625$) are inconclusive (`0/7` peaked at `Keep All`, exact no-effect null $P = 25/128 = 0.195$). Standardizing multi-instantiation overlap against a self-contained Proposition-4 input-rotation null acts as a **data-free transferability & Layer-1 concept gate** (`k_pred ∈ {0, 1}`): on positive tasks it trails constant `k = 1` (`66.5%` per-seed / `68.5%` median vs. `82.7%` oracle capture), but provides **`97.1%` rejection of orthogonal/memorizer negative controls** (vs. `0.0%` for constant `k = 1`) and a genuine stratified within-`(cell, layer)` permutation signal (`within-stratum ρ = +0.165, p_two = 0.0079`, 10,000 permutations).
+**What this repo gives you:**
+
+| Who is this for / Use case | What you get |
+| :--- | :--- |
+| **Data-free checkpoint health check (`small_matrix_rmt`)** | Inspect tiny or compressed PyTorch MLPs, ResMLPs, and small Transformers in ~50 ms with zero data; catch broken cross-layer permutations, rotated nonlinear coordinate frames, and (on plain feedforward MLPs) random-label memorizers even when single-layer spectra look flat. |
+| **Pre-transfer gate & layer-reset guidance** | Compare two independently trained source checkpoints with zero target data (`Z_core`) to reject unrelated or memorized models `97.1%` of the time (vs. `0%` for blindly keeping layer 1), and reset late over-specialized layers cleanly. |
+| **Unspun, pre-registered deep-learning physics** | 6 laws tested across 4 modern small-architecture families (ReLU/Biased ReLU/GELU/SiLU, deep 4L–5L MLPs, Pre-RMSNorm ResMLPs, 2-layer Transformers), with all 19 pre-registered criteria openly scored (`2` corroborated, `1` outcome A, `7` partial, `9` refuted — every failure & sign inversion reported). |
+
+![Data-free small-matrix diagnostics vs. classic HTSR](figures/fig3_continuous_fusion_and_memorizer.png)
+
+*On held-out `16×16` and `32×32` pools, the null-calibrated `S_struct` score separates intact folded circuits from noise, weak models, broken wiring, and spoofs far better than single-layer HTSR; weakest-link `Z_align_min` catches single broken hidden interfaces across deep nets; and signed cross-layer alignment separates feedforward generalizers from random-label memorizers even under non-zero linear correlation.*
 
 ---
 
-## Installation & Copy-Paste Quickstart
+## Install & Try in 30 Seconds
 
 Requires Python `3.9+` and `setuptools>=77.0.3` (PEP 639 license metadata). Install the core package (or include `.[figures]` to regenerate plots):
 
@@ -83,7 +80,35 @@ print({"k_star_pred": pred["k_star_pred"], "z_core": [round(z, 2) for z in pred[
 
 ---
 
-## Headline Empirical Results (Strict Pre-Declared Signed AUROCs, Zero Spin)
+## Technical Details & Full Evidence (Expand to Read)
+
+<details>
+<summary><strong>The Six Laws — Full Theorems, Empirical Laws &amp; Refuted Boundaries (Click to expand)</strong></summary>
+
+### Why Small-Matrix Weight Physics?
+
+Classic single-layer spectral weight diagnostics (**HTSR** / **SETOL**) evaluate power-law tails $\rho(\lambda) \sim \lambda^{-\alpha}$ assuming wide matrices ($d \gg 100$) and orthogonal monosemantic features. At small matrix widths ($d \in \{16, 32\}$), single-layer HTSR suffers three fundamental failures:
+1. **Superposition Flattening Inversion:** Packing $K > d$ superposed features into $d \times d$ weights drives frames toward the Welch bound and **flattens** single-layer singular spectra toward (or below) the white Wishart bulk.
+2. **Gauge Vulnerability:** Single-layer singular values $\sigma_i(W_\ell)$ are broken by functional neuron rescaling $D_\ell \in \mathbb{R}_{>0}^{d_\ell}$ (ReLU) and head-wise invertible transforms $GL(d_h)$ (Transformers).
+3. **Cross-Layer Blindness:** One-sided hidden permutations $\Pi_\ell$ and nonlinearity-breaking hidden orthogonal rotations $Q_\ell \in O(d_\ell)$ collapse test accuracy to chance while leaving every single-layer spectrum `100%` unchanged by construction.
+
+`small_matrix_rmt` replaces brittle single-layer power-law fits with **exact architecture-matched symmetry quotients**, **exact finite-$N$ analytical nulls** (Wishart, $S_d$-QAP, Schur-Lemma Haar-$O(d)$ composition, Cho–Saul), a **null-calibrated continuous structural score `S_struct`** (with no parameters fitted to the evaluation pool and fail-closed missing-pillar handling), and a **data-free weight-space transferability & Layer-1 concept gate (`Z_core`)**.
+
+### TL;DR — The Six Laws (Strictly Separating Theorems, Empirical Laws & Refuted Boundaries)
+
+All AUROCs below use **strict pre-declared directional signs** (zero post-hoc sign flipping). Across 19 pre-registered criteria (10 Stage 2 + 9 Stage 3), exact verdicts are **`2 CORROBORATED`, `1 OUTCOME A`, `7 PARTIAL`, `9 REFUTED`** ([`AUDIT_LOG.md`](AUDIT_LOG.md)).
+
+1. **Law 1 — Superposition–HTSR Spectral Flattening Paradox (Thms 1a–1b):** Exact ETF dispersion attenuation $\operatorname{CV}^2(\eta) = \frac{d-1}{K-1}\operatorname{CV}^2(a)$ (vanishes iff $\operatorname{CV}^2(a) = o(K/d)$) and Wachter compression $\kappa_2(\tau) = 2 - \tau < 2$ ($\tau = d/K \in (0, 1)$, gap growing monotonically as $K/d \to 1^+$ and vanishing toward MP as $K/d \to \infty$). At fixed load $K = 3d$, increasing superposition pressure (lowering feature density $p_{\text{active}}$) flattens $\kappa_2(W_2)$ monotonically (`3.66 → 1.90` at $d=32$, $\rho = +0.970, p = 3.3\times 10^{-31}$) while *raising* $R^2$. *Boundaries:* Early-stopped wide routers and within-$K=96$ training trajectories ($\rho(\hat{\alpha}_{\text{Hill}}, R^2) = -0.570$) refute `C1`; on Transformers, `T2_ContSeq` is a `PR/d_h` null (`1.005× / 1.060×`) and `T1_Z17`'s `1.48× / 1.75×` normalized ratio has *smaller* absolute `PR` (`1.78 vs 2.40`).
+2. **Law 2 — Decision-Boundary Folding Bifurcation & Dark-Knowledge Bandwidth (Props 2a–2b):** Identical 1-bit scalar-readout networks jump **$11.4\times\text{--}22.0\times$** in Jacobian bending rank $r_{\text{bend}}$ from linear ($\deg_\pm = 1$) to nonlinear ($\deg_\pm \ge 2$) tasks across ReLU, Biased ReLU, GELU, and SiLU (`P2`, `X1` `CORROBORATED`, $p \le 1.8\times 10^{-4}$). Consistent with the Data Processing Inequality, same-data 1-bit teacher distillation adds only `+0.3–1.1%` over fairly tuned scratch (`P3` `REFUTED`), while continuous dark knowledge adds `+1.7–3.9%`.
+3. **Law 3 — Architecture-Matched Functional Symmetry Quotients (Thms 3a–3e):** Machine-precision (`< 4.5e-13`) canonical quotients and invariants across 4 modern families: Grounded Graph-Laplacian $\mathcal{B}$ (with zero-row active-bias folding) for ReLU/Biased ReLU ($\mathcal{G}_{\text{full}}$), un-balanced functional $\mathcal{M}_4$ for GELU/SiLU/Tanh ($\mathcal{G}_{\text{perm}}$), global $O(d)$ / $O(d-1)$ + 1-step block balancing for Pre-RMSNorm/Pre-LN ResMLPs, and bilinear head invariants $M_{QK}^{(h)} = W_Q^{(h)\top}W_K^{(h)}$, $M_{VO}^{(h)} = W_O^{(h)}W_V^{(h)}$ under $(GL(d_h)\times GL(d_h))^H$ + exact finite-$d$ Schur-Lemma Haar-$O(d)$ composition null $Z_{\text{comp}}$ for Transformers.
+4. **Law 4 — Null-Calibrated Continuous Fusion `S_struct`, Weakest-Link `Z_align_min` & Feedforward Memorizer Separation (Prop 4):** Using 5 fixed analytical/Stage-2 constants (no evaluation-pool fitting, fail-closed when pillars are absent), `S_struct` achieves **AUROC `0.9985` ($d=16$, `F1=0.932`) and `1.0000` ($d=32$, `F1=0.985`, `0/10` `mixed_deg23` FN)** on held-out P5a seeds vs. best single-layer HTSR `0.701`. `Z_align_min` catches every valid interior $\Pi_\ell$ in 4L/5L MLPs at **`AUROC = 1.000`** (where `Z_align_max` drops to `0.330`). On **plain feedforward MLPs**, signed `|Z_align|` (`0.996–1.000`) and canonical path-norm (`1.000`, pre-declared $\text{Gen} < \text{Mem}$) separate generalizers from matched-WD memorizers even under non-zero linear correlation ($\rho_1 \in \{0.25, 0.45\}$) where `F_NL` fails. *Boundary:* Memorizer direction **inverts** on Pre-RMSNorm ResMLPs (raw `Z_comp = 0.000`) and `T2_ContSeq` Transformers (raw `Z_comp = 0.000`).
+5. **Law 5 — Multi-Constraint Concept Instantiation $\leftrightarrow$ Extraction (Empirical Law 5):** Under strict label-level Joint-Bayes anti-leakage ($\le 0.55$), joint multi-constraint purification (`PurifyCore`) beats `nn.Linear`-norm-matched `Scratch`/`Memorizer` by **`+7.5%` to `+20.8%`** across MLPs, ResMLPs, and Transformers ($\Delta_{\text{spec}} = +7.0\text{--}27.6\%$), with **`≥ 12×` to `≥ 60×`** right-censored strictly above-chance speedup on $\mathbb{Z}_{17}$.
+6. **Law 6 — Layer-Split Reset Dynamics & Data-Free Transferability Gating (Empirical Law 6a–6b / P7):** Extending classic early-general / late-specific transfer (Yosinski et al., 2014) to zero-correlated algorithmic constraints, **4 of 7 cells (all 4 deep MLPs) show statistically significant interior optima** (`+3.3%` to `+9.8%` over `Keep All`, surviving zero-leakage LOSO testing, $p \le 5.9\times 10^{-3}$), while **3 of 7** (ResMLP $p=0.064$, `T1_Z17` LOSO $p=0.77$, `T2_ContSeq` $p=0.625$) are inconclusive (`0/7` peaked at `Keep All`, exact no-effect null $P = 25/128 = 0.195$). Standardizing multi-instantiation overlap against a self-contained Proposition-4 input-rotation null acts as a **data-free transferability & Layer-1 concept gate** (`k_pred ∈ {0, 1}`): on positive tasks it trails constant `k = 1` (`66.5%` per-seed / `68.5%` median vs. `82.7%` oracle capture), but provides **`97.1%` rejection of orthogonal/memorizer negative controls** (vs. `0.0%` for constant `k = 1`) and a genuine stratified within-`(cell, layer)` permutation signal (`within-stratum ρ = +0.165, p_two = 0.0079`, 10,000 permutations).
+
+</details>
+
+<details>
+<summary><strong>Headline Empirical Tables — Strict Pre-Declared Signed AUROCs &amp; Law 6 Benchmarks (Click to expand)</strong></summary>
 
 ### Cross-Architecture Invariance, Strict Signed Detection & Concept Transfer (`signed_audit_addendum.json`, `exp1..2_*.json`)
 
@@ -109,11 +134,12 @@ print({"k_star_pred": pred["k_star_pred"], "z_core": [round(z, 2) for z in pred[
 | **2L Transformer — `T1_Z17` / `T2`** | `1 / 5` · `4 / 5` | `{0:8,1:2}` · `{0:9,1:1}` | `-1.12%` (`.77`) · `+0.34%` (`.63`) | `16.5% / 0% / 100%` · `0.6% / 0% / -0.6%` | `0%/10%` · `0%/10%` |
 | **Aggregate (7 Cells)** | `0/7` Keep All ($P=.195$) | `k ∈ {0,1}` only | **`4/7` pass LOSO** | **`66.5% / 68.5%`** vs **`82.7%`** | **`97.1%` rej** *(vs `0%`)* |
 
-> **Scientific Honesty First:** Across all 19 pre-registered criteria (10 Stage 2 + 9 Stage 3), **`2` are `CORROBORATED`, `1` is `OUTCOME A`, `7` are `PARTIAL`, and `9` are strictly `REFUTED`** (Stage 3 alone: `1 CORROBORATED [X1]`, `4 PARTIAL [C2, C4, X2, P7]`, `4 REFUTED [C1, C3, X3, X4]`). Every single failure trigger, sign inversion, baseline comparison (`Const k=1`, `-layer_index`, stratified permutation `within-stratum ρ = +0.165, p_two = 0.0079`), and peer-review closure is documented transparently in [`AUDIT_LOG.md`](AUDIT_LOG.md).
+> **Scientific Honesty First:** Across all 19 pre-registered criteria (10 Stage 2 + 9 Stage 3), **`2` are `CORROBORATED`, `1` is `OUTCOME A`, `7` are `PARTIAL`, and `9` are strictly `REFUTED`** (Stage 3 alone: `1 CORROBORATED [X1]`, `4 PARTIAL [C2, C4, X2, P7]`, `4 REFUTED [C1, C3, X3, X4]`). Every single failure trigger, sign inversion, baseline comparison (`Const k=1`, `-layer_index`, stratified permutation `within-stratum ρ = +0.165, p_two = 0.0079`), and AI-assisted adversarial audit closure is documented transparently in [`AUDIT_LOG.md`](AUDIT_LOG.md).
 
----
+</details>
 
-## Publication Figures
+<details>
+<summary><strong>All 6 Publication Figures Gallery (Click to expand)</strong></summary>
 
 | Figure | Description |
 | :--- | :--- |
@@ -123,6 +149,8 @@ print({"k_star_pred": pred["k_star_pred"], "z_core": [round(z, 2) for z in pred[
 | ![Fig 4](figures/fig4_cross_architecture_matrix.png) | **Fig 4:** Cross-architecture symmetry invariance (`10^-15..10^-13`), strict signed detection/memorizer matrix (zero sign-flipping), `PurifyCore` transfer, and right-censored `≥` $\mathbb{Z}_{17}$ speedups. |
 | ![Fig 5](figures/fig5_layer_split_depth_law.png) | **Fig 5:** Layer-Split Reset Dynamics (`4/7` LOSO-significant deep MLPs, `3/7` inconclusive, `0/7` Keep All, $P_{\text{null}} = 0.195$). |
 | ![Fig 6](figures/fig6_datafree_kstar_prediction.png) | **Fig 6:** Data-free `Z_core` transferability gate vs. Constant `k = 1` & layer-index baselines (`97.1%` vs. `0.0%` control rejection; 10k stratified permutation `within-stratum ρ = +0.165, p_two = 0.0079`). |
+
+</details>
 
 ---
 
