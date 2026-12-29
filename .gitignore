@@ -1,0 +1,21 @@
+# Build & packaging artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Testing & environments
+.pytest_cache/
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# Standalone HTML exports / scratch outputs
+*.html
+*.tmp
+.DS_Store
+Thumbs.db
