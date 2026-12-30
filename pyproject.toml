@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "small-matrix-weight-physics"
-version = "0.1.1"
+version = "0.2.0"
 description = "Gauge-invariant, data-free weight diagnostics and concept-core geometry for small neural weight matrices."
 readme = "README.md"
 license = "MIT"
@@ -42,6 +42,9 @@ dev = [
 figures = [
     "matplotlib>=3.6",
 ]
+
+[project.scripts]
+small-matrix-rmt = "small_matrix_rmt.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

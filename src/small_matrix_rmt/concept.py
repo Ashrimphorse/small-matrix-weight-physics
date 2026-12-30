@@ -29,9 +29,12 @@ import torch
 import torch.nn as nn
 
 from .adapters import (
+    HOMOGENEOUS_ACTIVATIONS,
+    SmallCharGPT,
     SmallMLP,
     SmallResMLP,
     SmallTransformer,
+    SmallViT,
     extract_resmlp_blocks,
     extract_sequential_linear_chain,
     extract_transformer_blocks,
@@ -39,9 +42,11 @@ from .adapters import (
 from .gauge import (
     _to_numpy_f64,
     align_networks_gauge,
+    canonical_balance_mlp,
     canonical_balance_resmlp,
     canonical_balance_transformer,
 )
+from .metrics import exact_qap_moments
 
 ArrayLike = Union[np.ndarray, torch.Tensor]
 
@@ -876,6 +881,504 @@ def apply_layer_k_reset(
     return target
 
 
+# ---------------------------------------------------------------------------
+# 6. v0.2.0: Active-Subspace Procrustes, Bilinear Pullback & Probe-CKA
+# ---------------------------------------------------------------------------
+
+def _linear_cka_np(h_a: np.ndarray, h_b: np.ndarray) -> float:
+    """Exact Linear CKA between activation matrices (M, d_a) and (M, d_b)."""
+    ha = h_a - h_a.mean(axis=0, keepdims=True)
+    hb = h_b - h_b.mean(axis=0, keepdims=True)
+    if ha.shape[0] < 2:
+        return 0.0
+    m = ha.shape[0]
+    da, db = ha.shape[1], hb.shape[1]
+    if max(da, db) <= m:
+        num = float(np.sum((ha.T @ hb) ** 2))
+        da_n = float(np.sum((ha.T @ ha) ** 2))
+        db_n = float(np.sum((hb.T @ hb) ** 2))
+    else:
+        ka = ha @ ha.T
+        kb = hb @ hb.T
+        num = float(np.sum(ka * kb))
+        da_n = float(np.sum(ka * ka))
+        db_n = float(np.sum(kb * kb))
+    denom = math.sqrt(max(da_n * db_n, 0.0))
+    if denom <= 1e-30:
+        return 0.0
+    return float(max(0.0, min(1.0, num / denom)))
+
+
+def _active_rank_from_sv(s: np.ndarray, energy_thresh: float = 0.99) -> int:
+    s2 = s * s
+    tot = float(np.sum(s2))
+    if tot <= 1e-30:
+        return 0
+    cum = np.cumsum(s2) / tot
+    idx = int(np.searchsorted(cum, float(energy_thresh)))
+    return max(1, min(int(s.size), idx + 1))
+
+
+def compute_active_subspace_procrustes(
+    E_a: ArrayLike,
+    E_b: ArrayLike,
+    energy_thresh: float = 0.99,
+) -> Dict[str, Any]:
+    """Active-subspace-restricted orthogonal Procrustes (fixes V < d_model collapse).
+
+    Retains ``r_act = min(rank_energy(E_a), rank_energy(E_b))`` right-singular
+    directions of ``E_a`` and ``E_b`` (centered row-wise when ``V >= 2``) and
+    solves ``O(r_act)`` Procrustes strictly inside the active subspace, eliminating
+    the ``d_model - r_act`` unanchored nullspace degrees of freedom.
+    """
+    ea = _to_numpy_f64(E_a)
+    eb = _to_numpy_f64(E_b)
+    if ea.ndim != 2 or eb.ndim != 2:
+        raise ValueError("E_a and E_b must be 2D matrices of shape (V, d_model).")
+    if ea.shape != eb.shape:
+        raise ValueError(f"Shape mismatch: {ea.shape} vs {eb.shape}.")
+
+    v_sz, d_model = ea.shape
+    ea_c = ea - ea.mean(axis=0, keepdims=True) if v_sz >= 2 else ea.copy()
+    eb_c = eb - eb.mean(axis=0, keepdims=True) if v_sz >= 2 else eb.copy()
+
+    _, sa, vta = np.linalg.svd(ea_c, full_matrices=False)
+    _, sb, vtb = np.linalg.svd(eb_c, full_matrices=False)
+    ra = _active_rank_from_sv(sa, energy_thresh=energy_thresh)
+    rb = _active_rank_from_sv(sb, energy_thresh=energy_thresh)
+    r_act = max(1, min(ra, rb, d_model))
+
+    va = vta[:r_act, :].T  # (d_model, r_act)
+    vb = vtb[:r_act, :].T  # (d_model, r_act)
+    pa = ea_c @ va  # (V, r_act)
+    pb = eb_c @ vb  # (V, r_act)
+    na = float(np.linalg.norm(pa, ord="fro"))
+    nb = float(np.linalg.norm(pb, ord="fro"))
+    pa_hat = pa / max(na, 1e-30)
+    pb_hat = pb / max(nb, 1e-30)
+
+    q_act = _orthogonal_procrustes(pa_hat.T @ pb_hat)  # (r_act, r_act)
+    cosine = float(np.sum(pa_hat * (pb_hat @ q_act.T)))
+    return {
+        "r_act": int(r_act),
+        "d_model": int(d_model),
+        "vocab_size": int(v_sz),
+        "cosine": cosine,
+        "Q_act": q_act,
+        "V_a": va,
+        "V_b": vb,
+    }
+
+
+def _zero_diag_double_center(g: np.ndarray, double_center: bool = True) -> np.ndarray:
+    out = _double_center_gram(g) if double_center else g.copy()
+    np.fill_diagonal(out, 0.0)
+    return out
+
+
+def compute_transformer_pullback_overlap(
+    model_a: Union[SmallTransformer, SmallViT, Dict[str, Any]],
+    model_b: Union[SmallTransformer, SmallViT, Dict[str, Any]],
+    discrete_tokens: bool = True,
+    n_null: int = 16,
+    seed: int = 0,
+    z_thresh: float = 2.0,
+    retain_frac: float = 0.25,
+    sd_floor: float = 0.02,
+) -> Dict[str, Any]:
+    """Zero-overfitting O(d_model) x GL(d_h) x S_H-invariant Transformer pullback overlap (§3.2).
+
+    Pulls every component ``(M_QK, M_VO, FFN)`` back into input space via
+    ``E_hat = E / ||E||_F`` (zero Procrustes parameters!) and computes exact
+    analytical zero-diagonal ``S_V``-QAP z-score ``Z_emb_qap`` for discrete tokens
+    plus Theorem-4 null-calibrated ``Z_core`` / ``k_star_pred``.
+    """
+    raw_a = extract_transformer_blocks(model_a) if isinstance(model_a, (SmallTransformer, SmallViT)) else model_a
+    raw_b = extract_transformer_blocks(model_b) if isinstance(model_b, (SmallTransformer, SmallViT)) else model_b
+    ca = canonical_balance_transformer(raw_a)
+    cb = canonical_balance_transformer(raw_b)
+
+    if ca["n_layers"] != cb["n_layers"] or ca["n_heads"] != cb["n_heads"]:
+        raise ValueError("Transformer architectures must match in n_layers and n_heads.")
+
+    n_layers = int(ca["n_layers"])
+    n_heads = int(ca["n_heads"])
+    rng = np.random.default_rng(seed)
+
+    def _pullback_scores(c_a: Dict[str, Any], c_b: Dict[str, Any]) -> Tuple[List[float], Dict[str, float], Optional[float]]:
+        ea = c_a["token_embed"]
+        eb = c_b["token_embed"]
+        ea_hat = ea / max(float(np.linalg.norm(ea, ord="fro")), 1e-30)
+        eb_hat = eb / max(float(np.linalg.norm(eb, ord="fro")), 1e-30)
+
+        ge_a = _zero_diag_double_center(ea_hat @ ea_hat.T, double_center=discrete_tokens)
+        ge_b = _zero_diag_double_center(eb_hat @ eb_hat.T, double_center=discrete_tokens)
+        c_emb = _fro_cosine(ge_a, ge_b)
+
+        z_emb_qap: Optional[float] = None
+        if discrete_tokens and ge_a.shape[0] >= 4:
+            t_obs, mu_q, var_q, sa2, sb2 = exact_qap_moments(ge_a, ge_b)
+            eps_t = 1e-12 * sa2 * sb2 / float(ge_a.shape[0] ** 2)
+            if sa2 > 0.0 and sb2 > 0.0 and var_q > eps_t:
+                z_emb_qap = float((t_obs - mu_q) / math.sqrt(var_q))
+
+        ordered = [float(c_emb)]
+        comp_map: Dict[str, float] = {"Emb": float(c_emb)}
+        for l_idx in range(n_layers):
+            ba, bb = c_a["blocks"][l_idx], c_b["blocks"][l_idx]
+            pq_a = [_zero_diag_double_center(ea_hat @ h["M_QK_hat"] @ ea_hat.T, double_center=discrete_tokens) for h in ba["heads"]]
+            pv_a = [_zero_diag_double_center(ea_hat @ h["M_VO_hat"] @ ea_hat.T, double_center=discrete_tokens) for h in ba["heads"]]
+            pq_b = [_zero_diag_double_center(eb_hat @ h["M_QK_hat"] @ eb_hat.T, double_center=discrete_tokens) for h in bb["heads"]]
+            pv_b = [_zero_diag_double_center(eb_hat @ h["M_VO_hat"] @ eb_hat.T, double_center=discrete_tokens) for h in bb["heads"]]
+
+            sim = np.zeros((n_heads, n_heads), dtype=np.float64)
+            for ha in range(n_heads):
+                for hb in range(n_heads):
+                    sim[ha, hb] = _fro_cosine(pq_a[ha], pq_b[hb]) + _fro_cosine(pv_a[ha], pv_b[hb])
+            _, col_ind = linear_sum_assignment(-sim)
+            c_qk = float(np.mean([_fro_cosine(pq_a[ha], pq_b[int(col_ind[ha])]) for ha in range(n_heads)]))
+            c_vo = float(np.mean([_fro_cosine(pv_a[ha], pv_b[int(col_ind[ha])]) for ha in range(n_heads)]))
+            c_attn = 0.5 * (c_qk + c_vo)
+
+            fa1, fa2 = ba["ffn"]["W1_hat"], ba["ffn"]["W2_hat"]
+            fb1, fb2 = bb["ffn"]["W1_hat"], bb["ffn"]["W2_hat"]
+            pa_f = _zero_diag_double_center(ea_hat @ (fa1.T @ fa1 + fa2 @ fa2.T) @ ea_hat.T, double_center=discrete_tokens)
+            pb_f = _zero_diag_double_center(eb_hat @ (fb1.T @ fb1 + fb2 @ fb2.T) @ eb_hat.T, double_center=discrete_tokens)
+            ba_f = _zero_diag_double_center(ea_hat @ (fa2 @ fa1) @ ea_hat.T, double_center=discrete_tokens)
+            bb_f = _zero_diag_double_center(eb_hat @ (fb2 @ fb1) @ eb_hat.T, double_center=discrete_tokens)
+            c_ffn = 0.5 * (_fro_cosine(pa_f, pb_f) + _fro_cosine(ba_f, bb_f))
+
+            l_num = l_idx + 1
+            comp_map[f"L{l_num}_Attn_QK"] = c_qk
+            comp_map[f"L{l_num}_Attn_VO"] = c_vo
+            comp_map[f"L{l_num}_Attn"] = float(c_attn)
+            comp_map[f"L{l_num}_FFN"] = float(c_ffn)
+            ordered.append(float(c_attn))
+            ordered.append(float(c_ffn))
+        return ordered, comp_map, z_emb_qap
+
+    c_ordered, comp_map, z_emb_qap = _pullback_scores(ca, cb)
+
+    null_samples: List[List[float]] = []
+    n_draws = max(2, int(n_null))
+    eb_orig = cb["token_embed"].copy()
+    for _ in range(n_draws):
+        cb_surr = copy.deepcopy(cb)
+        if discrete_tokens:
+            perm = rng.permutation(eb_orig.shape[0])
+            cb_surr["token_embed"] = eb_orig[perm, :]
+        else:
+            r_in = _sample_haar_orthogonal_np(eb_orig.shape[0], rng)
+            cb_surr["token_embed"] = r_in @ eb_orig
+        c_s, _, _ = _pullback_scores(ca, cb_surr)
+        null_samples.append(c_s)
+
+    arr = np.asarray(null_samples, dtype=np.float64)
+    null_mean = [float(x) for x in np.mean(arr, axis=0)]
+    null_std = [float(x) for x in np.std(arr, axis=0, ddof=1)]
+    pred = predict_optimal_reset_layer(
+        c_ordered,
+        null_mean_per_layer=null_mean,
+        null_std_per_layer=null_std,
+        z_thresh=z_thresh,
+        retain_frac=retain_frac,
+        sd_floor=sd_floor,
+    )
+    return {
+        "C_core_per_layer": c_ordered,
+        "C_core_mean": float(np.mean(c_ordered)),
+        "C_Emb": c_ordered[0],
+        "Z_emb_qap": z_emb_qap,
+        "component_overlaps": comp_map,
+        "null_mode": "token_permutation" if discrete_tokens else "input_haar_rotation",
+        "null_mean_per_layer": null_mean,
+        "null_std_per_layer": null_std,
+        "delta_c_per_layer": pred["delta_c_per_layer"],
+        "z_core_per_layer": pred["z_core_per_layer"],
+        "k_star_pred": pred["k_star_pred"],
+        "k_star_cliff": pred["k_star_cliff"],
+    }
+
+
+def _collect_mlp_activations_torch(
+    w_list: List[np.ndarray],
+    b_list: Optional[List[Optional[np.ndarray]]],
+    z: torch.Tensor,
+    activation: str,
+    negative_slope: float,
+) -> List[np.ndarray]:
+    acts: List[np.ndarray] = []
+    h = z
+    dev, dt = z.device, z.dtype
+    for i in range(len(w_list) - 1):
+        wi = torch.tensor(w_list[i], device=dev, dtype=dt)
+        h = torch.matmul(h, wi.T)
+        if b_list is not None and b_list[i] is not None:
+            bi = torch.tensor(b_list[i], device=dev, dtype=dt)
+            h = h + bi
+        if activation == "relu":
+            h = torch.relu(h)
+        elif activation == "leaky_relu":
+            h = torch.nn.functional.leaky_relu(h, negative_slope=negative_slope)
+        elif activation == "gelu":
+            h = torch.nn.functional.gelu(h)
+        elif activation == "silu":
+            h = torch.nn.functional.silu(h)
+        elif activation == "tanh":
+            h = torch.tanh(h)
+        else:
+            raise ValueError(f"Unsupported activation: {activation!r}")
+        acts.append(h.detach().cpu().numpy())
+    return acts
+
+
+def _collect_resmlp_activations_torch(
+    canon: Dict[str, Any],
+    eps_list: List[float],
+    z: torch.Tensor,
+    activation: str,
+    negative_slope: float,
+) -> List[np.ndarray]:
+    acts: List[np.ndarray] = []
+    dev, dt = z.device, z.dtype
+    w_in = torch.tensor(canon["W_in"], device=dev, dtype=dt)
+    h = torch.matmul(z, w_in.T)
+    if canon.get("b_in") is not None:
+        h = h + torch.tensor(canon["b_in"], device=dev, dtype=dt)
+    acts.append(h.detach().cpu().numpy())
+
+    for idx, blk in enumerate(canon["blocks"]):
+        rms = torch.rsqrt(h.pow(2).mean(dim=-1, keepdim=True) + eps_list[idx])
+        hn = h * rms
+        w1 = torch.tensor(blk["W1_bal"], device=dev, dtype=dt)
+        w2 = torch.tensor(blk["W2_bal"], device=dev, dtype=dt)
+        pre = torch.matmul(hn, w1.T)
+        if blk.get("b1_bal") is not None:
+            pre = pre + torch.tensor(blk["b1_bal"], device=dev, dtype=dt)
+        if activation == "relu":
+            ah = torch.relu(pre)
+        elif activation == "leaky_relu":
+            ah = torch.nn.functional.leaky_relu(pre, negative_slope=negative_slope)
+        elif activation == "gelu":
+            ah = torch.nn.functional.gelu(pre)
+        elif activation == "silu":
+            ah = torch.nn.functional.silu(pre)
+        else:
+            ah = torch.tanh(pre)
+        dh = torch.matmul(ah, w2.T)
+        if blk.get("b2_bal") is not None:
+            dh = dh + torch.tensor(blk["b2_bal"], device=dev, dtype=dt)
+        h = h + dh
+        acts.append(h.detach().cpu().numpy())
+    return acts
+
+
+def _collect_transformer_states_torch(
+    model: Union[SmallTransformer, SmallViT],
+    inp: torch.Tensor,
+    is_discrete: bool,
+) -> List[np.ndarray]:
+    states: List[np.ndarray] = []
+    with torch.no_grad():
+        if isinstance(model, SmallViT):
+            h = model.patch_embed(inp).flatten(2).transpose(1, 2) if inp.ndim == 4 else (
+                torch.matmul(inp, model.patch_embed.weight.reshape(model.d_model, model.patch_dim).T)
+            )
+            if model.cls_token is not None:
+                h = torch.cat([model.cls_token.expand(h.shape[0], -1, -1), h], dim=1)
+            if model.pos_embed is not None:
+                h = h + model.pos_embed[:, : h.shape[1], :]
+        elif is_discrete:
+            h = model.token_embed(inp)
+            if model.pos_embed is not None:
+                pos = torch.arange(inp.shape[1], device=inp.device)
+                h = h + model.pos_embed(pos).unsqueeze(0)
+        else:
+            h = inp
+            if model.pos_embed is not None:
+                pos = torch.arange(inp.shape[1], device=inp.device)
+                h = h + model.pos_embed(pos).unsqueeze(0)
+
+        states.append(h.reshape(h.shape[0], -1).detach().cpu().numpy())
+        bsz, s_len, _ = h.shape
+        for blk in model.blocks:
+            h_n = blk.norm1(h)
+            q = blk.q_proj(h_n).view(bsz, s_len, blk.n_heads, blk.d_head).transpose(1, 2)
+            k = blk.k_proj(h_n).view(bsz, s_len, blk.n_heads, blk.d_head).transpose(1, 2)
+            v = blk.v_proj(h_n).view(bsz, s_len, blk.n_heads, blk.d_head).transpose(1, 2)
+            scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(float(blk.d_head))
+            if blk.causal:
+                cm = torch.triu(torch.ones((s_len, s_len), device=h.device, dtype=torch.bool), diagonal=1)
+                scores = scores.masked_fill(cm.unsqueeze(0).unsqueeze(0), float("-inf"))
+            attn = torch.softmax(scores, dim=-1)
+            ctx = torch.matmul(attn, v).transpose(1, 2).contiguous().view(bsz, s_len, blk.d_model)
+            h = h + blk.o_proj(ctx)
+            states.append(h.reshape(h.shape[0], -1).detach().cpu().numpy())
+
+            h_f = blk.norm2(h)
+            h = h + blk.ff2(blk.act(blk.ff1(h_f)))
+            states.append(h.reshape(h.shape[0], -1).detach().cpu().numpy())
+    return states
+
+
+def compute_probe_cka_overlap(
+    model_a: Union[nn.Module, Sequence[ArrayLike]],
+    model_b: Union[nn.Module, Sequence[ArrayLike]],
+    activation: Optional[str] = None,
+    negative_slope: float = 0.01,
+    n_probes: int = 1024,
+    n_null: int = 32,
+    seed: int = 0,
+    discrete_tokens: Optional[bool] = None,
+    seq_len: int = 2,
+    retain_frac: float = 0.50,
+    z_thresh: float = 2.0,
+    sd_floor: float = 0.02,
+    bs_a: Optional[Sequence[Optional[ArrayLike]]] = None,
+    bs_b: Optional[Sequence[Optional[ArrayLike]]] = None,
+    device: Union[str, torch.device] = "auto",
+    dtype: Union[str, torch.dtype] = "float64",
+) -> Dict[str, Any]:
+    """Data-free gauge-invariant Probe-CKA concept-core overlap (§3.2, Component 3).
+
+    Strictly invariant to ``G_full`` (MLPs), ``O(d_model) x block-(P, D, gamma)``
+    (ResMLPs), and ``GL(d_h) x S_H x O(d_model) x FFN-(P, D, gamma)`` (Transformers).
+    Uses ``retain_frac = 0.50`` for squared-cosine CKA variance retention, unlocking
+    true ``k* >= 2`` detection on hierarchical MLPs and ``Z_core(1) > 2.0`` on
+    Transformers.
+    """
+    dev = torch.device("cuda" if (device == "auto" and torch.cuda.is_available()) else ("cpu" if device == "auto" else str(device)))
+    dt = torch.float64 if str(dtype).lower() in {"float64", "fp64", "double"} else torch.float32
+    rng = np.random.default_rng(seed)
+    n_draws = max(2, int(n_null))
+
+    if isinstance(model_a, (SmallTransformer, SmallViT)):
+        is_vit = isinstance(model_a, SmallViT)
+        use_disc = (not is_vit) if discrete_tokens is None else bool(discrete_tokens)
+        ma = copy.deepcopy(model_a).to(device=dev, dtype=dt).eval()
+        mb = copy.deepcopy(model_b).to(device=dev, dtype=dt).eval()
+        m_p = max(16, int(n_probes))
+        t_eff = int(model_a.n_patches if is_vit and seq_len == 2 else seq_len)
+
+        gen = torch.Generator(device="cpu")
+        gen.manual_seed(int(seed))
+        if is_vit:
+            d_in_p = model_a.patch_dim
+            zh = torch.randn((m_p // 2, t_eff, d_in_p), generator=gen, dtype=dt)
+            z_in = torch.cat([zh, -zh], dim=0).to(dev)
+            sa = _collect_transformer_states_torch(ma, z_in, is_discrete=False)
+            sb = _collect_transformer_states_torch(mb, z_in, is_discrete=False)
+            null_mode = "input_haar_rotation"
+            null_samples = []
+            for _ in range(n_draws):
+                rb = torch.tensor(_sample_haar_orthogonal_np(d_in_p, rng), device=dev, dtype=dt)
+                sb_n = _collect_transformer_states_torch(mb, torch.matmul(z_in, rb.T), is_discrete=False)
+                null_samples.append([_linear_cka_np(a, b) for a, b in zip(sa, sb_n)])
+        elif use_disc:
+            v_sz = int(model_a.vocab_size)
+            ids = torch.randint(0, v_sz, (m_p, t_eff), generator=gen, device="cpu").to(dev)
+            sa = _collect_transformer_states_torch(ma, ids, is_discrete=True)
+            sb = _collect_transformer_states_torch(mb, ids, is_discrete=True)
+            null_mode = "token_permutation"
+            null_samples = []
+            for _ in range(n_draws):
+                perm = torch.tensor(rng.permutation(v_sz), device=dev, dtype=torch.long)
+                sb_n = _collect_transformer_states_torch(mb, perm[ids], is_discrete=True)
+                null_samples.append([_linear_cka_np(a, b) for a, b in zip(sa, sb_n)])
+        else:
+            dm = int(model_a.d_model)
+            zh = torch.randn((m_p // 2, t_eff, dm), generator=gen, dtype=dt)
+            z_in = torch.cat([zh, -zh], dim=0).to(dev)
+            sa = _collect_transformer_states_torch(ma, z_in, is_discrete=False)
+            sb = _collect_transformer_states_torch(mb, z_in, is_discrete=False)
+            null_mode = "input_haar_rotation"
+            null_samples = []
+            for _ in range(n_draws):
+                rb = torch.tensor(_sample_haar_orthogonal_np(dm, rng), device=dev, dtype=dt)
+                sb_n = _collect_transformer_states_torch(mb, torch.matmul(z_in, rb.T), is_discrete=False)
+                null_samples.append([_linear_cka_np(a, b) for a, b in zip(sa, sb_n)])
+        c_probe = [_linear_cka_np(a, b) for a, b in zip(sa, sb)]
+
+    elif isinstance(model_a, SmallResMLP):
+        act = (model_a.activation_name if activation is None else activation).lower()
+        neg_s = float(model_a.negative_slope if activation is None else negative_slope)
+        ca = canonical_balance_resmlp(extract_resmlp_blocks(model_a))
+        cb = canonical_balance_resmlp(extract_resmlp_blocks(model_b))
+        eps_a = [float(blk.norm.eps) for blk in model_a.blocks]
+        eps_b = [float(blk.norm.eps) for blk in model_b.blocks]
+        d_in = int(ca["d_in"])
+        m_p = max(16, int(n_probes))
+        gen = torch.Generator(device="cpu")
+        gen.manual_seed(int(seed))
+        zh = torch.randn((m_p // 2, d_in), generator=gen, dtype=dt)
+        z_in = torch.cat([zh, -zh], dim=0).to(dev)
+        ha = _collect_resmlp_activations_torch(ca, eps_a, z_in, act, neg_s)
+        hb = _collect_resmlp_activations_torch(cb, eps_b, z_in, act, neg_s)
+        c_probe = [_linear_cka_np(a, b) for a, b in zip(ha, hb)]
+        null_mode = "input_haar_rotation"
+        null_samples = []
+        for _ in range(n_draws):
+            rb = torch.tensor(_sample_haar_orthogonal_np(d_in, rng), device=dev, dtype=dt)
+            hb_n = _collect_resmlp_activations_torch(cb, eps_b, torch.matmul(z_in, rb.T), act, neg_s)
+            null_samples.append([_linear_cka_np(a, b) for a, b in zip(ha, hb_n)])
+    else:
+        wa, ba = _unwrap_mlp_args(model_a, bs_a)
+        wb, bb = _unwrap_mlp_args(model_b, bs_b)
+        act = ("relu" if activation is None else activation).lower()
+        if isinstance(model_a, SmallMLP) and activation is None:
+            act = model_a.activation_name
+            negative_slope = model_a.negative_slope
+        if act in HOMOGENEOUS_ACTIVATIONS:
+            ca = canonical_balance_mlp(wa, ba, activation=act, negative_slope=negative_slope)
+            cb = canonical_balance_mlp(wb, bb, activation=act, negative_slope=negative_slope)
+            wa_e, ba_e = ca["W_hat"], ca["b_hat"]
+            wb_e, bb_e = cb["W_hat"], cb["b_hat"]
+        else:
+            wa_e, ba_e = wa, ba
+            wb_e, bb_e = wb, bb
+        d_in = int(wa_e[0].shape[1])
+        m_p = max(16, int(n_probes))
+        gen = torch.Generator(device="cpu")
+        gen.manual_seed(int(seed))
+        zh = torch.randn((m_p // 2, d_in), generator=gen, dtype=dt)
+        z_in = torch.cat([zh, -zh], dim=0).to(dev)
+        ha = _collect_mlp_activations_torch(wa_e, ba_e, z_in, act, negative_slope)
+        hb = _collect_mlp_activations_torch(wb_e, bb_e, z_in, act, negative_slope)
+        c_probe = [_linear_cka_np(a, b) for a, b in zip(ha, hb)]
+        null_mode = "input_haar_rotation"
+        null_samples = []
+        for _ in range(n_draws):
+            rb = torch.tensor(_sample_haar_orthogonal_np(d_in, rng), device=dev, dtype=dt)
+            hb_n = _collect_mlp_activations_torch(wb_e, bb_e, torch.matmul(z_in, rb.T), act, negative_slope)
+            null_samples.append([_linear_cka_np(a, b) for a, b in zip(ha, hb_n)])
+
+    arr = np.asarray(null_samples, dtype=np.float64)
+    null_mean = [float(x) for x in np.mean(arr, axis=0)]
+    null_std = [float(x) for x in np.std(arr, axis=0, ddof=1)]
+    pred = predict_optimal_reset_layer(
+        c_probe,
+        null_mean_per_layer=null_mean,
+        null_std_per_layer=null_std,
+        z_thresh=z_thresh,
+        retain_frac=retain_frac,
+        sd_floor=sd_floor,
+    )
+    return {
+        "C_probe_per_layer": c_probe,
+        "C_core_per_layer": c_probe,
+        "C_core_mean": float(np.mean(c_probe)) if c_probe else 0.0,
+        "null_mode": null_mode,
+        "null_mean_per_layer": null_mean,
+        "null_std_per_layer": null_std,
+        "delta_c_per_layer": pred["delta_c_per_layer"],
+        "z_core_per_layer": pred["z_core_per_layer"],
+        "k_star_pred": pred["k_star_pred"],
+        "k_star_cliff": pred["k_star_cliff"],
+        "retain_frac": float(retain_frac),
+        "method": pred["method"],
+    }
+
+
 __all__ = [
     "compute_concept_core_overlap",
     "compute_component_overlap_resmlp",
@@ -883,4 +1386,7 @@ __all__ = [
     "compute_self_contained_overlap_null",
     "predict_optimal_reset_layer",
     "apply_layer_k_reset",
+    "compute_active_subspace_procrustes",
+    "compute_transformer_pullback_overlap",
+    "compute_probe_cka_overlap",
 ]

@@ -417,11 +417,20 @@ class TestResMLPGaugeAndOverlap(unittest.TestCase):
                 self.assertLess(float((y0 - y1).abs().max().item()), 1e-11)
 
                 d1 = diagnose_resmlp(model_g, n_probes=128, seed=9, compute_m4=True, device=DEVICE)
-                # Check exact S_struct fail-closed semantics on ResMLP (no silent 1.0 pillars!).
-                self.assertIsNone(d0["S_struct"])
-                self.assertIsNone(d1["S_struct"])
-                self.assertTrue(d0["S_struct_status"].startswith("incomplete_missing_pillars:"))
-                _assert_metrics_close(d0, d1, self.RES_KEYS, tol=TOL_INV)
+                # v0.2.0 closed S_struct_res: non-None and invariant when compute_m4=True, n_rot > 0!
+                self.assertIsNotNone(d0["S_struct"])
+                self.assertIsNotNone(d0["S_struct_res"])
+                self.assertEqual(d0["S_struct_status"], "complete")
+                # Fail-closed when compute_m4=False or n_rot=0!
+                d_nom4 = diagnose_resmlp(model, compute_m4=False, device=DEVICE)
+                self.assertIsNone(d_nom4["S_struct"])
+                self.assertTrue(d_nom4["S_struct_status"].startswith("incomplete_missing_pillars:"))
+                d_norot = diagnose_resmlp(model, n_probes=128, n_rot=0, compute_m4=True, device=DEVICE)
+                self.assertIsNone(d_norot["S_struct"])
+                self.assertIn("p_rot", d_norot["S_struct_status"])
+                # Deterministic keys invariant under full P_res + within-block (P_l, D_l, gamma_l)
+                det_res_keys = [k for k in self.RES_KEYS if k not in {"S_struct", "continuous_structural_score"}]
+                _assert_metrics_close(d0, d1, det_res_keys + ["m4_dirichlet_wh", "res_rho_sum", "res_stream_energy_ratio", "res_blk_gain_mean", "m3_dag_Z_comp_rms", "m2_R_trap_orth"], tol=TOL_INV)
 
                 ov = compute_component_overlap_resmlp(model, model_g, seed=3)
                 self.assertGreater(ov["C_in"], 1.0 - 1e-12)
@@ -459,7 +468,7 @@ class TestResMLPGaugeAndOverlap(unittest.TestCase):
         self.assertLess(float((model(x) - model_abs(x)).abs().max().item()), 1e-13)
         d0 = diagnose_resmlp(model, n_probes=128, seed=13, compute_m4=True, device=DEVICE)
         d_abs = diagnose_resmlp(model_abs, n_probes=128, seed=13, compute_m4=True, device=DEVICE)
-        _assert_metrics_close(d0, d_abs, self.RES_KEYS, tol=TOL_INV)
+        _assert_metrics_close(d0, d_abs, self.RES_KEYS + ["m4_dirichlet_wh", "res_rho_sum", "res_stream_energy_ratio", "res_jac_stream_amp", "res_blk_gain_mean"], tol=TOL_INV)
 
         # 2. Global residual-stream scalar c = 3.0 invariance at eps = 0 with use_final_norm=True!
         c = 3.0
@@ -600,7 +609,21 @@ class TestTransformerGaugeAndOverlap(unittest.TestCase):
             np.testing.assert_allclose(h0["sv_VO"], h0_swapped["sv_VO"], rtol=1e-12, atol=1e-12)
 
             d1 = diagnose_transformer(tf_g, seq_len=4, n_probes=32, seed=4, compute_m4=True, device=DEVICE)
-            _assert_metrics_close(d0, d1, self.TF_KEYS, tol=TOL_INV)
+            det_tf_keys = [k for k in self.TF_KEYS if k not in {"S_struct", "continuous_structural_score"}]
+            _assert_metrics_close(
+                d0,
+                d1,
+                det_tf_keys + [
+                    "m4_dirichlet_wh", "attn_rho_mean", "ffn_rho_mean", "res_rho_tot_sum",
+                    "res_stream_energy_ratio", "attn_qk_E_min", "attn_vo_E_min",
+                    "attn_qk_s4_min", "attn_vo_s4_min", "attn_head_sharp_min",
+                    "attn_head_out_energy_min", "trf_vo_gain_mean", "trf_ffn_gain_mean",
+                ],
+                tol=TOL_INV,
+            )
+            self.assertIsNotNone(d0["S_struct"])
+            self.assertEqual(d0["S_struct_status"], "complete")
+            self.assertIsNotNone(d1["S_struct"])
 
             ov = compute_component_overlap_transformer(tf, tf_g, seed=5)
             self.assertEqual(len(ov["C_core_per_layer"]), 5)
@@ -855,6 +878,712 @@ class TestConceptCoreAndLayerReset(unittest.TestCase):
         self.assertNotAlmostEqual(dg["m4_F_NL_null"], 0.4044, places=3)
         self.assertIsNotNone(dg["S_struct"])
         self.assertEqual(dg["S_struct_status"], "complete")
+
+
+# ---------------------------------------------------------------------------
+# v0.2.0 Test Suites
+# ---------------------------------------------------------------------------
+
+class TestLoRATheorem3f(unittest.TestCase):
+    def test_lora_gl_gauge_invariance_cond_1e3(self):
+        from small_matrix_rmt import (
+            apply_lora_gl_gauge,
+            canonical_balance_lora,
+            compute_lora_concept_overlap,
+            diagnose_lora_adapter,
+            wishart_product_kappa2_null,
+        )
+
+        rng = np.random.default_rng(2026)
+        m, n, r = 32, 24, 8
+        b = rng.standard_normal((m, r))
+        a = rng.standard_normal((r, n))
+        w0 = rng.standard_normal((m, n)) / math.sqrt(n)
+
+        # Construct explicit G in GL(r) with cond(G) = 1e3
+        u, _ = np.linalg.qr(rng.standard_normal((r, r)))
+        v, _ = np.linalg.qr(rng.standard_normal((r, r)))
+        g_mat = (u * np.geomspace(1.0, 1e3, r)[None, :]) @ v.T
+        bg, ag, _ = apply_lora_gl_gauge(b, a, G=g_mat)
+
+        c0 = canonical_balance_lora(b, a, alpha=16.0)
+        c1 = canonical_balance_lora(bg, ag, alpha=16.0)
+        self.assertLess(abs(c0["fro_B_bar"] - c0["fro_A_bar"]), 1e-12)
+        np.testing.assert_allclose(c0["B_bal"] @ c0["A_bal"], c0["DeltaW"], rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(c0["DeltaW"], c1["DeltaW"], rtol=1e-11, atol=1e-11)
+        np.testing.assert_allclose(c0["S"], c1["S"], rtol=1e-11, atol=1e-11)
+
+        d0 = diagnose_lora_adapter(b, a, W_base=w0, alpha=16.0)
+        d1 = diagnose_lora_adapter(bg, ag, W_base=w0, alpha=16.0)
+        _assert_json_safe(d0)
+        _assert_metrics_close(
+            d0,
+            d1,
+            [
+                "fro", "nuclear", "kappa2", "PR", "PR_ratio", "delta_kappa2_null",
+                "erank", "Z_base_in", "Z_base_out", "Z_base_mean", "cos_base",
+                "norm_ratio", "spectral_ratio",
+            ],
+            tol=1e-11,
+        )
+
+        # Check LoRA concept overlap exact GL(r) invariance (including Grassmann subspace)
+        b2 = rng.standard_normal((m, r))
+        a2 = rng.standard_normal((r, n))
+        ov0 = compute_lora_concept_overlap([(b, a, 2.0)], [(b2, a2, 2.0)])
+        ov1 = compute_lora_concept_overlap([(bg, ag, 2.0)], [(b2, a2, 2.0)])
+        self.assertAlmostEqual(ov0["C_LoRA_mean"], ov1["C_LoRA_mean"], places=12)
+        self.assertAlmostEqual(ov0["C_LoRA_subspace_mean"], ov1["C_LoRA_subspace_mean"], places=12)
+        self.assertAlmostEqual(ov0["Z_LoRA_subspace_mean"], ov1["Z_LoRA_subspace_mean"], places=11)
+
+        # Self-overlap with opposite sign: direct = -1, Grassmann subspace = +1!
+        ov_neg = compute_lora_concept_overlap([(b, a, 1.0)], [(-b, a, 1.0)])
+        self.assertAlmostEqual(ov_neg["C_LoRA_mean"], -1.0, places=12)
+        self.assertAlmostEqual(ov_neg["C_LoRA_subspace_mean"], 1.0, places=12)
+
+        # Exact finite-(m, n, r) Wishart-product null check vs MC
+        exact_null = wishart_product_kappa2_null(32, 32, 8)
+        self.assertAlmostEqual(exact_null, 1.54569, delta=1e-4)
+
+    def test_lora_module_and_peft_extraction(self):
+        from small_matrix_rmt import SmallViT, diagnose_lora_model, extract_lora_pairs
+
+        vit = SmallViT(img_size=28, patch_size=7, d_model=16, n_heads=2, n_layers=1)
+        replaced = vit.attach_lora(rank=4, alpha=8.0)
+        self.assertEqual(len(replaced), 4)
+        with torch.no_grad():
+            for m in vit.modules():
+                if hasattr(m, "lora_B"):
+                    m.lora_B.normal_(0.0, 0.02)
+        x = torch.randn(2, 1, 28, 28)
+        out = vit(x)
+        self.assertEqual(tuple(out.shape), (2, 10))
+        d_mod = diagnose_lora_model(vit)
+        _assert_json_safe(d_mod)
+        self.assertEqual(d_mod["n_adapters"], 4)
+        self.assertIsNotNone(d_mod["lora_cross_Z_comp_mean"])
+
+        # Mock PEFT ModuleDict naming
+        class MockPEFT(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.base_layer = nn.Linear(16, 16, bias=False)
+                self.lora_A = nn.ModuleDict({"default": nn.Linear(16, 4, bias=False)})
+                self.lora_B = nn.ModuleDict({"default": nn.Linear(4, 16, bias=False)})
+                self.scaling = {"default": 2.0}
+
+        pairs = extract_lora_pairs(MockPEFT())
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual(pairs[0]["rank"], 4)
+        self.assertAlmostEqual(pairs[0]["scale"], 2.0, places=12)
+        self.assertIsNotNone(pairs[0]["W_base"])
+
+
+class TestScalabilityEngine(unittest.TestCase):
+    def test_hutchpp_kappa2_exact_and_accuracy(self):
+        from small_matrix_rmt import fast_hutchinson_kappa2
+
+        # Exact auto-switch at d <= 64
+        rng = np.random.default_rng(123)
+        w32 = rng.standard_normal((32, 32))
+        ex32 = fast_hutchinson_kappa2(w32, method="auto", exact_threshold=64, device="cpu")
+        self.assertEqual(ex32["method"], "exact")
+        hp32 = fast_hutchinson_kappa2(w32, n_probes=64, method="hutchpp", seed=0, device="cpu")
+        self.assertLess(abs(hp32["kappa2"] - ex32["kappa2"]) / ex32["kappa2"], 0.05)
+
+        # Spiked rank-1 at d = 128: Hutch++ captures spike to < 0.1%
+        u = rng.standard_normal((128, 1))
+        v = rng.standard_normal((1, 128))
+        ws = rng.standard_normal((128, 128)) * 0.1 + 5.0 * (u @ v)
+        ex_s = fast_hutchinson_kappa2(ws, method="exact", device="cpu")
+        hp_s = fast_hutchinson_kappa2(ws, n_probes=64, method="hutchpp", seed=0, device="cpu")
+        self.assertLess(abs(hp_s["kappa2"] - ex_s["kappa2"]) / ex_s["kappa2"], 1e-3)
+
+        # Gaussian d = 128: < 5% relative error
+        w128 = rng.standard_normal((128, 128))
+        ex128 = fast_hutchinson_kappa2(w128, method="exact", device="cpu")
+        hp128 = fast_hutchinson_kappa2(w128, n_probes=64, method="hutchpp", seed=0, device="cpu")
+        self.assertLess(abs(hp128["kappa2"] - ex128["kappa2"]) / ex128["kappa2"], 0.05)
+
+    def test_fast_vjp_m4_accuracy_and_gpu_speed(self):
+        from small_matrix_rmt import benchmark_scalability, fast_vjp_m4_bending
+
+        torch.manual_seed(77)
+        mlp = SmallMLP((32, 32, 32, 1), activation="gelu").double()
+        m_ex = compute_m4_module(mlp, 32, n_probes=256, seed=0, device="cpu", dtype="float64")
+        m_fv = fast_vjp_m4_bending(mlp, 32, n_probes=256, n_vjp_dirs=16, seed=0, device="cpu", dtype="float64")
+        _assert_json_safe(m_fv)
+        self.assertLess(abs(m_fv["F_NL"] - m_ex["F_NL"]) / max(m_ex["F_NL"], 1e-6), 0.01)
+        self.assertLess(abs(m_fv["E_bend"] - m_ex["E_bend"]) / max(m_ex["E_bend"], 1e-12), 0.01)
+        self.assertLess(abs(m_fv["r_bend"] - m_ex["r_bend"]) / max(m_ex["r_bend"], 1e-6), 0.01)
+        self.assertLess(abs(m_fv["dirichlet_wh"] - m_ex["dirichlet_wh"]) / max(m_ex["dirichlet_wh"], 1e-6), 0.01)
+
+        # Multi-output exactness when d_out <= n_vjp_dirs
+        mlp10 = SmallMLP((16, 16, 10), activation="gelu").double()
+        m10_ex = compute_m4_module(mlp10, 16, n_probes=128, seed=1, device="cpu", dtype="float64")
+        m10_fv = fast_vjp_m4_bending(mlp10, 16, n_probes=128, n_vjp_dirs=16, seed=1, device="cpu", dtype="float64")
+        self.assertTrue(m10_fv["output_exact"])
+        self.assertLess(abs(m10_fv["F_NL"] - m10_ex["F_NL"]) / max(m10_ex["F_NL"], 1e-6), 1e-6)
+        self.assertLess(abs(m10_fv["r_bend"] - m10_ex["r_bend"]) / max(m10_ex["r_bend"], 1e-6), 1e-6)
+
+        # Speed benchmark on CUDA (if available) or CPU smoke
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        widths = [32, 256, 512] if dev == "cuda" else [32, 64]
+        bm = benchmark_scalability(widths=widths, device=dev, n_probes=128, n_vjp_dirs=16, hutch_probes=64)
+        _assert_json_safe(bm)
+        if dev == "cuda":
+            for r in bm["results"]:
+                self.assertLess(r["m4_ms"], 1000.0)
+
+
+class TestModernAdaptersAndNormMatch(unittest.TestCase):
+    def test_small_vit_and_chargpt_and_nn_encoder(self):
+        from small_matrix_rmt import SmallCharGPT, SmallViT, extract_nn_transformer_blocks
+
+        vit = SmallViT(img_size=28, patch_size=7, in_chans=1, n_classes=10, d_model=16, n_heads=2, n_layers=1, bias=True, pool="cls").double()
+        x = torch.randn(3, 1, 28, 28, dtype=torch.float64)
+        y0 = vit(x).detach()
+        blocks = vit.extract_weight_blocks()
+        vit2 = SmallViT(img_size=28, patch_size=7, in_chans=1, n_classes=10, d_model=16, n_heads=2, n_layers=1, bias=True, pool="cls").double()
+        vit2.load_weight_blocks(blocks)
+        self.assertLess(float((y0 - vit2(x).detach()).abs().max().item()), 1e-13)
+        dv = diagnose_transformer(vit, seq_len=16, n_probes=16, n_rot=4, device="cpu")
+        _assert_json_safe(dv)
+        self.assertIsNotNone(dv["S_struct_trf"])
+
+        gpt = SmallCharGPT(vocab_size=32, d_model=16, n_heads=2, n_layers=2, max_seq_len=16).double()
+        ids = torch.randint(0, 32, (2, 10))
+        out1 = gpt(ids)
+        ids2 = ids.clone()
+        ids2[:, 5:] = (ids2[:, 5:] + 1) % 32
+        out2 = gpt(ids2)
+        self.assertEqual(tuple(out1.shape), (2, 10, 32))
+        self.assertEqual(float((out1[:, :5] - out2[:, :5]).abs().max().item()), 0.0)
+        dg = diagnose_transformer(gpt, seq_len=6, n_probes=16, n_rot=4, device="cpu")
+        _assert_json_safe(dg)
+        self.assertIsNotNone(dg["S_struct_trf"])
+
+        enc = nn.TransformerEncoder(
+            nn.TransformerEncoderLayer(d_model=16, nhead=2, dim_feedforward=32, batch_first=True, norm_first=True),
+            num_layers=2,
+        )
+        eb = extract_nn_transformer_blocks(enc)
+        self.assertEqual(eb["n_layers"], 2)
+        self.assertEqual(eb["blocks"][0]["W_Q"].shape, (2, 8, 16))
+        self.assertEqual(eb["blocks"][0]["W_O"].shape, (2, 16, 8))
+
+    def test_match_all_parameter_norms(self):
+        from small_matrix_rmt import SmallCharGPT, SmallViT, match_all_parameter_norms
+
+        vit_ref = SmallViT(img_size=28, patch_size=7, d_model=16, n_heads=2, n_layers=1, pool="cls")
+        vit_tgt = SmallViT(img_size=28, patch_size=7, d_model=16, n_heads=2, n_layers=1, pool="cls")
+        with torch.no_grad():
+            vit_ref.cls_token.normal_(0.0, 2.0)
+            vit_tgt.cls_token.normal_(0.0, 0.5)
+        res_v = match_all_parameter_norms(vit_tgt, vit_ref)
+        self.assertIn("patch_embed.weight", res_v["matched_names"])
+        self.assertIn("cls_token", res_v["matched_names"])
+        self.assertIn("pos_embed", res_v["matched_names"])
+        self.assertLess(res_v["max_rel_diff"], 1e-6)
+
+        gpt_ref = SmallCharGPT(vocab_size=32, d_model=16, n_heads=2, n_layers=1, max_seq_len=8)
+        gpt_tgt = SmallCharGPT(vocab_size=32, d_model=16, n_heads=2, n_layers=1, max_seq_len=8)
+        res_g = match_all_parameter_norms(gpt_tgt, gpt_ref)
+        self.assertIn("token_embed.weight", res_g["matched_names"])
+        self.assertIn("pos_embed.weight", res_g["matched_names"])
+        self.assertLess(res_g["max_rel_diff"], 1e-6)
+
+        # Custom continuous input projection wi_p
+        class CustomNet(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.wi_p = nn.Parameter(torch.randn(16, 12))
+                self.lin = nn.Linear(16, 4)
+
+        cn_ref, cn_tgt = CustomNet(), CustomNet()
+        res_c = match_all_parameter_norms(cn_tgt, cn_ref)
+        self.assertIn("wi_p", res_c["matched_names"])
+        self.assertIn("lin.weight", res_c["matched_names"])
+        self.assertLess(res_c["max_rel_diff"], 1e-6)
+
+
+class TestClosedResMLPAndTransformerV2(unittest.TestCase):
+    def test_closed_s_struct_res_full_ortho_invariance(self):
+        torch.manual_seed(9876)
+        m = SmallResMLP(
+            d_in=8, d_model=16, d_out=2, n_blocks=3, d_hidden=16,
+            activation="relu", bias=False, eps=0.0, norm_affine=True, use_final_norm=True,
+        ).double()
+        with torch.no_grad():
+            for blk in m.blocks:
+                blk.norm.weight.uniform_(0.5, 2.0)
+            m.final_norm.weight.uniform_(0.5, 2.0)
+
+        rng = np.random.default_rng(111)
+        q_res, _ = np.linalg.qr(rng.standard_normal((16, 16)))
+        c = 2.7
+        raw_g = m.extract_weight_blocks()
+        raw_g["W_in"] = c * (q_res @ raw_g["W_in"])
+        for blk in raw_g["blocks"]:
+            g = blk["norm_weight"]
+            blk["W1"] = (blk["W1"] * g[None, :]) @ q_res.T
+            blk["W2"] = c * (q_res @ blk["W2"])
+            blk["norm_weight"] = np.ones_like(g)
+        gf = raw_g["final_norm_weight"]
+        raw_g["W_out"] = (raw_g["W_out"] * gf[None, :]) @ q_res.T
+        raw_g["final_norm_weight"] = np.ones_like(gf)
+
+        mg = SmallResMLP(
+            d_in=8, d_model=16, d_out=2, n_blocks=3, d_hidden=16,
+            activation="relu", bias=False, eps=0.0, norm_affine=True, use_final_norm=True,
+        ).double()
+        mg.load_weight_blocks(raw_g)
+
+        d0 = diagnose_resmlp(m, n_probes=64, n_rot=6, seed=5, compute_m4=True, device="cpu")
+        d1 = diagnose_resmlp(mg, n_probes=64, n_rot=6, seed=5, compute_m4=True, device="cpu")
+        _assert_json_safe(d0)
+        self.assertIsNotNone(d0["S_struct_res"])
+        _assert_metrics_close(
+            d0,
+            d1,
+            [
+                "S_struct", "S_struct_res", "m3_dag_Z_comp_rms", "m2_R_trap_orth",
+                "m4_F_NL", "m4_dirichlet_wh", "m4_E_bend", "m4_r_bend",
+                "res_rho_sum", "res_stream_energy_ratio", "res_jac_stream_amp",
+                "res_blk_gain_mean", "m4_Z_rot_joint_max",
+            ],
+            tol=1e-11,
+        )
+
+    def test_closed_s_struct_trf_full_ortho_gl_invariance_and_per_head_catch(self):
+        torch.manual_seed(5432)
+        tf = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=False, eps=0.0, norm_affine=False, use_final_norm=True,
+        ).double()
+        rng = np.random.default_rng(222)
+        q_res, _ = np.linalg.qr(rng.standard_normal((16, 16)))
+        raw_g = tf.extract_weight_blocks()
+        raw_g["token_embed"] = raw_g["token_embed"] @ q_res.T
+        raw_g["pos_embed"] = raw_g["pos_embed"] @ q_res.T
+        for blk in raw_g["blocks"]:
+            blk["W_Q"] = np.einsum("hij,kj->hik", blk["W_Q"], q_res)
+            blk["W_K"] = np.einsum("hij,kj->hik", blk["W_K"], q_res)
+            blk["W_V"] = np.einsum("hij,kj->hik", blk["W_V"], q_res)
+            blk["W_O"] = np.einsum("ij,hjk->hik", q_res, blk["W_O"])
+            blk["W_ff1"] = blk["W_ff1"] @ q_res.T
+            blk["W_ff2"] = q_res @ blk["W_ff2"]
+        raw_g["W_head"] = raw_g["W_head"] @ q_res.T
+        raw_g, _ = apply_attention_head_gl_gauge(raw_g, 0, 0, seed=11, cond_scale=2.5)
+        raw_g, _ = apply_attention_head_permutation(raw_g, 1, perm=[1, 0])
+
+        tf_g = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=False, eps=0.0, norm_affine=False, use_final_norm=True,
+        ).double()
+        tf_g.load_weight_blocks(raw_g)
+
+        d0 = diagnose_transformer(tf, seq_len=4, n_probes=32, n_rot=6, seed=3, compute_m4=True, device="cpu")
+        d1 = diagnose_transformer(tf_g, seq_len=4, n_probes=32, n_rot=6, seed=3, compute_m4=True, device="cpu")
+        _assert_json_safe(d0)
+        self.assertIsNotNone(d0["S_struct_trf"])
+        _assert_metrics_close(
+            d0,
+            d1,
+            [
+                "S_struct", "S_struct_trf", "m3_Z_comp_rms", "m2_R_trap_orth",
+                "m4_F_NL", "m4_dirichlet_wh", "m4_E_bend", "m4_r_bend",
+                "attn_rho_mean", "ffn_rho_mean", "res_rho_tot_sum",
+                "res_stream_energy_ratio", "attn_qk_E_min", "attn_vo_E_min",
+                "attn_qk_s4_min", "attn_vo_s4_min", "attn_qk_fro_rel_min",
+                "attn_vo_fro_rel_min", "attn_qk_in_Z_comp_min",
+                "attn_vo_path_ffn_Z_comp_min", "attn_head_sharp_min",
+                "attn_head_logit_std_min", "attn_head_out_energy_min",
+                "trf_vo_gain_mean", "trf_ffn_gain_mean", "m4_Z_rot_joint_max",
+            ],
+            tol=1e-11,
+        )
+
+        # Single-head weakest-link catch on equal-energy correlated multi-rank head circuits
+        raw_s = tf.extract_weight_blocks()
+        u_base, _ = np.linalg.qr(rng.standard_normal((16, 8)))
+        v_base, _ = np.linalg.qr(rng.standard_normal((8, 8)))
+        spec = np.diag([4.0, 2.0, 1.0, 0.5, 0.25, 0.1, 0.05, 0.01])
+        for l_i in range(2):
+            for h_i in range(2):
+                raw_s["blocks"][l_i]["W_Q"][h_i] = v_base @ spec @ u_base.T
+                raw_s["blocks"][l_i]["W_K"][h_i] = v_base @ spec @ u_base.T
+                raw_s["blocks"][l_i]["W_V"][h_i] = v_base @ spec @ u_base.T
+                raw_s["blocks"][l_i]["W_O"][h_i] = u_base @ spec @ v_base.T
+        tf_s = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=False, eps=0.0, norm_affine=False, use_final_norm=True,
+        ).double()
+        tf_s.load_weight_blocks(raw_s)
+        ds_ok = diagnose_transformer(tf_s, seq_len=4, n_probes=32, n_rot=0, compute_m4=True, device="cpu")
+        self.assertIsNone(ds_ok["S_struct_trf"])  # fail-closed when n_rot == 0
+
+        raw_bqk, _ = apply_attention_broken_permutation(raw_s, 0, 0, circuit="qk", perm=[7, 6, 5, 4, 3, 2, 1, 0])
+        tf_bqk = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=False, eps=0.0, norm_affine=False, use_final_norm=True,
+        ).double()
+        tf_bqk.load_weight_blocks(raw_bqk)
+        ds_bqk = diagnose_transformer(tf_bqk, seq_len=4, n_probes=32, n_rot=0, compute_m4=True, device="cpu")
+        self.assertGreater(ds_ok["attn_qk_E_min"], ds_bqk["attn_qk_E_min"])
+        self.assertGreater(ds_ok["attn_qk_s4_min"], ds_bqk["attn_qk_s4_min"])
+
+        raw_bvo, _ = apply_attention_broken_permutation(raw_s, 0, 0, circuit="vo", perm=[7, 6, 5, 4, 3, 2, 1, 0])
+        tf_bvo = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=False, eps=0.0, norm_affine=False, use_final_norm=True,
+        ).double()
+        tf_bvo.load_weight_blocks(raw_bvo)
+        ds_bvo = diagnose_transformer(tf_bvo, seq_len=4, n_probes=32, n_rot=0, compute_m4=True, device="cpu")
+        self.assertGreater(ds_ok["attn_vo_E_min"], ds_bvo["attn_vo_E_min"])
+        self.assertGreater(ds_ok["attn_vo_s4_min"], ds_bvo["attn_vo_s4_min"])
+
+    def test_dirichlet_wh_affine_exact_and_nonlinear(self):
+        # Strictly linear 1-layer MLP: F_NL == 0.0 exactly, D_WH -> 1.0 as M grows (finite-M Cov(z) vs I)!
+        rng = np.random.default_rng(777)
+        w1 = rng.standard_normal((4, 8))
+        d_lin = diagnose_mlp([w1], activation="relu", n_probes=2048, n_rot=0, n_null_samples=16, seed=1, device="cpu")
+        self.assertAlmostEqual(d_lin["m4_F_NL"], 0.0, places=12)
+        self.assertAlmostEqual(d_lin["m4_dirichlet_wh"], 1.0, delta=0.05)
+
+        # Antipodal even folding f(x) = sum |x_i| is strictly nonlinear => D_WH > 1.0!
+        eye = np.eye(6, dtype=np.float64)
+        d_even = diagnose_mlp(
+            [np.vstack([eye, -eye]), np.hstack([eye, eye]), np.ones((1, 6))],
+            activation="relu", n_probes=512, n_rot=0, n_null_samples=16, seed=2, device="cpu",
+        )
+        self.assertGreater(d_even["m4_dirichlet_wh"], 1.5)
+
+    def test_probe_cka_resmlp_ortho_invariance(self):
+        from small_matrix_rmt import compute_probe_cka_overlap
+
+        torch.manual_seed(666)
+        m = SmallResMLP(
+            d_in=8, d_model=16, d_out=2, n_blocks=3, d_hidden=16,
+            activation="relu", eps=0.0, norm_affine=True, use_final_norm=True,
+        ).double()
+        rng = np.random.default_rng(667)
+        q_res, _ = np.linalg.qr(rng.standard_normal((16, 16)))
+        raw_g = m.extract_weight_blocks()
+        raw_g["W_in"] = 2.3 * (q_res @ raw_g["W_in"])
+        for blk in raw_g["blocks"]:
+            blk["W1"] = blk["W1"] @ q_res.T
+            blk["W2"] = 2.3 * (q_res @ blk["W2"])
+        raw_g["W_out"] = raw_g["W_out"] @ q_res.T
+        mg = SmallResMLP(
+            d_in=8, d_model=16, d_out=2, n_blocks=3, d_hidden=16,
+            activation="relu", eps=0.0, norm_affine=True, use_final_norm=True,
+        ).double()
+        mg.load_weight_blocks(raw_g)
+        ck = compute_probe_cka_overlap(m, mg, n_probes=128, n_null=6, seed=0, device="cpu")
+        _assert_json_safe(ck)
+        for c in ck["C_probe_per_layer"]:
+            self.assertGreater(c, 1.0 - 1e-12)
+
+    def test_cpu_fallback_all_new_apis(self):
+        from small_matrix_rmt import (
+            SmallCharGPT,
+            SmallViT,
+            fast_hutchinson_kappa2,
+            fast_vjp_m4_bending,
+        )
+
+        mlp = SmallMLP((16, 16, 2), activation="gelu")
+        f_k = fast_hutchinson_kappa2(mlp.linears[0].weight, n_probes=64, device="cpu")
+        f_m = fast_vjp_m4_bending(mlp, 16, n_probes=64, n_vjp_dirs=8, device="cpu")
+        vit = SmallViT(img_size=28, patch_size=7, d_model=16, n_heads=2, n_layers=1)
+        f_v = fast_vjp_m4_bending(vit, (1, 28, 28), n_probes=16, n_vjp_dirs=4, device="cpu")
+        gpt = SmallCharGPT(vocab_size=16, d_model=16, n_heads=2, n_layers=1, max_seq_len=16)
+        f_g = fast_vjp_m4_bending(gpt, (4, 16), n_probes=16, n_vjp_dirs=4, device="cpu")
+        for obj in (f_k, f_m, f_v, f_g):
+            _assert_json_safe(obj)
+
+
+class TestConceptV2AndCLI(unittest.TestCase):
+    def test_pullback_active_subspace_and_probe_cka_invariance(self):
+        from small_matrix_rmt import (
+            compute_active_subspace_procrustes,
+            compute_probe_cka_overlap,
+            compute_transformer_pullback_overlap,
+        )
+
+        # 1. Active-subspace Procrustes exact O(r_act) recovery when V=12 < d_model=24
+        rng = np.random.default_rng(314)
+        ea = rng.standard_normal((12, 24))
+        q, _ = np.linalg.qr(rng.standard_normal((24, 24)))
+        eb = ea @ q.T
+        ap = compute_active_subspace_procrustes(ea, eb, energy_thresh=0.99)
+        self.assertLessEqual(ap["r_act"], 11)
+        self.assertGreater(ap["cosine"], 1.0 - 1e-12)
+
+        # 2. Transformer pullback overlap exact invariance & Z_emb_qap
+        torch.manual_seed(414)
+        tf = SmallTransformer(vocab_size=16, d_model=24, n_heads=2, n_layers=2, d_ff=24, d_out=2, max_seq_len=6).double()
+        raw_g = tf.extract_weight_blocks()
+        raw_g["token_embed"] = raw_g["token_embed"] @ q.T
+        raw_g["pos_embed"] = raw_g["pos_embed"] @ q.T
+        for blk in raw_g["blocks"]:
+            blk["W_Q"] = np.einsum("hij,kj->hik", blk["W_Q"], q)
+            blk["W_K"] = np.einsum("hij,kj->hik", blk["W_K"], q)
+            blk["W_V"] = np.einsum("hij,kj->hik", blk["W_V"], q)
+            blk["W_O"] = np.einsum("ij,hjk->hik", q, blk["W_O"])
+            blk["W_ff1"] = blk["W_ff1"] @ q.T
+            blk["W_ff2"] = q @ blk["W_ff2"]
+        raw_g["W_head"] = raw_g["W_head"] @ q.T
+        raw_g, _ = apply_attention_head_gl_gauge(raw_g, 0, 0, seed=5, cond_scale=2.0)
+        raw_g, _ = apply_attention_head_permutation(raw_g, 1, perm=[1, 0])
+        tf_g = SmallTransformer(vocab_size=16, d_model=24, n_heads=2, n_layers=2, d_ff=24, d_out=2, max_seq_len=6).double()
+        tf_g.load_weight_blocks(raw_g)
+
+        pb = compute_transformer_pullback_overlap(tf, tf_g, discrete_tokens=True, n_null=6, seed=0)
+        _assert_json_safe(pb)
+        for c in pb["C_core_per_layer"]:
+            self.assertGreater(c, 1.0 - 1e-12)
+        self.assertGreater(pb["Z_emb_qap"], 3.0)
+
+        # 3. Probe-CKA exact invariance on MLP (G_full) & Transformer (GL x S_H x O(d))
+        mlp = SmallMLP((8, 12, 12, 2), activation="relu", bias=True).double()
+        ws, bs = mlp.extract_weights()
+        ws_g, bs_g, _ = apply_full_gauge_transform(ws, bs, seed=17, scale_log10_range=6.0)
+        mlp_g = SmallMLP((8, 12, 12, 2), activation="relu", bias=True).double()
+        mlp_g.load_weights(ws_g, bs_g)
+        ck_mlp = compute_probe_cka_overlap(mlp, mlp_g, n_probes=128, n_null=6, seed=0, device="cpu")
+        _assert_json_safe(ck_mlp)
+        for c in ck_mlp["C_probe_per_layer"]:
+            self.assertGreater(c, 1.0 - 1e-12)
+        self.assertEqual(ck_mlp["k_star_pred"], 2)
+
+        ck_tf = compute_probe_cka_overlap(tf, tf_g, n_probes=64, n_null=6, seed=0, seq_len=3, device="cpu")
+        _assert_json_safe(ck_tf)
+        for c in ck_tf["C_probe_per_layer"]:
+            self.assertGreater(c, 1.0 - 1e-12)
+
+    def test_cli_smoke_diagnose_compare_benchmark(self):
+        import os
+        import subprocess
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt_a = os.path.join(tmp, "a.pt")
+            ckpt_b = os.path.join(tmp, "b.pt")
+            m_a = SmallMLP((8, 12, 12, 2), activation="relu")
+            m_b = SmallMLP((8, 12, 12, 2), activation="relu")
+            torch.save({"arch": "mlp", "config": {"dims": [8, 12, 12, 2], "activation": "relu"}, "state_dict": m_a.state_dict()}, ckpt_a)
+            torch.save({"arch": "mlp", "config": {"dims": [8, 12, 12, 2], "activation": "relu"}, "state_dict": m_b.state_dict()}, ckpt_b)
+
+            env = dict(os.environ)
+            env["CUDA_VISIBLE_DEVICES"] = ""
+            base = [sys.executable, "-m", "small_matrix_rmt.cli"]
+
+            r_diag = subprocess.run(base + ["diagnose", "--ckpt", ckpt_a, "--device", "cpu", "--n-probes", "64", "--n-rot", "4", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(r_diag.returncode, 0, msg=r_diag.stderr)
+            j_diag = json.loads(r_diag.stdout)
+            self.assertEqual(j_diag["architecture"], "mlp")
+
+            r_cmp = subprocess.run(base + ["compare", "--ckpt-a", ckpt_a, "--ckpt-b", ckpt_b, "--method", "probe-cka", "--device", "cpu", "--n-null", "4", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(r_cmp.returncode, 0, msg=r_cmp.stderr)
+            j_cmp = json.loads(r_cmp.stdout)
+            self.assertIn("k_star_pred", j_cmp)
+
+            r_bm = subprocess.run(base + ["benchmark", "--widths", "16", "32", "--device", "cpu", "--n-probes", "64", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(r_bm.returncode, 0, msg=r_bm.stderr)
+            j_bm = json.loads(r_bm.stdout)
+            self.assertEqual(len(j_bm["results"]), 2)
+
+            # Audit regression: ResMLP --n-rot 0 MUST fail closed (S_struct is None)!
+            ckpt_res = os.path.join(tmp, "res.pt")
+            m_res = SmallResMLP(d_in=8, d_model=16, d_out=2, n_blocks=2, d_hidden=16, activation="relu")
+            torch.save({"arch": "resmlp", "config": {"d_in": 8, "d_model": 16, "d_out": 2, "n_blocks": 2, "d_hidden": 16, "activation": "relu"}, "state_dict": m_res.state_dict()}, ckpt_res)
+            r_res0 = subprocess.run(base + ["diagnose", "--ckpt", ckpt_res, "--device", "cpu", "--n-probes", "32", "--n-rot", "0", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(r_res0.returncode, 0, msg=r_res0.stderr)
+            j_res0 = json.loads(r_res0.stdout)
+            self.assertIsNone(j_res0["S_struct"])
+            self.assertIn("p_rot", j_res0["S_struct_status"])
+
+            # Audit regression: raw state_dict without --config raises clean ValueError (not TypeError)!
+            ckpt_raw = os.path.join(tmp, "raw.pt")
+            torch.save(m_res.state_dict(), ckpt_raw)
+            r_raw = subprocess.run(base + ["diagnose", "--ckpt", ckpt_raw, "--arch", "resmlp", "--device", "cpu"], capture_output=True, text=True, env=env)
+            self.assertNotEqual(r_raw.returncode, 0)
+            self.assertIn("Pass --config", r_raw.stderr)
+
+            # Audit regression: CharGPT --fast uses input-anchored wrapper (d_in_flat == seq_len * vocab_size)!
+            from small_matrix_rmt import SmallCharGPT
+            ckpt_gpt = os.path.join(tmp, "gpt.pt")
+            m_gpt = SmallCharGPT(vocab_size=17, d_model=16, n_heads=2, n_layers=1, max_seq_len=16)
+            torch.save({"arch": "chargpt", "config": {"vocab_size": 17, "d_model": 16, "n_heads": 2, "n_layers": 1, "max_seq_len": 16}, "state_dict": m_gpt.state_dict()}, ckpt_gpt)
+            r_gpt_f = subprocess.run(base + ["diagnose", "--ckpt", ckpt_gpt, "--fast", "--seq-len", "4", "--device", "cpu", "--n-probes", "32", "--n-vjp-dirs", "8", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(r_gpt_f.returncode, 0, msg=r_gpt_f.stderr)
+            j_gpt_f = json.loads(r_gpt_f.stdout)
+            self.assertEqual(j_gpt_f["d_in_flat"], 4 * 17)
+
+            # Audit regression: compare --method pullback --continuous-tokens
+            ckpt_tf = os.path.join(tmp, "tf.pt")
+            m_tf = SmallTransformer(vocab_size=16, d_model=16, n_heads=2, n_layers=1, d_ff=16, d_out=2, max_seq_len=8)
+            torch.save({"arch": "transformer", "config": {"vocab_size": 16, "d_model": 16, "n_heads": 2, "n_layers": 1, "d_ff": 16, "d_out": 2, "max_seq_len": 8}, "state_dict": m_tf.state_dict()}, ckpt_tf)
+            r_pb = subprocess.run(base + ["compare", "--ckpt-a", ckpt_tf, "--ckpt-b", ckpt_tf, "--method", "pullback", "--continuous-tokens", "--device", "cpu", "--n-null", "4", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(r_pb.returncode, 0, msg=r_pb.stderr)
+            j_pb = json.loads(r_pb.stdout)
+            self.assertEqual(j_pb["null_mode"], "input_haar_rotation")
+
+
+class TestV020AuditRegressions(unittest.TestCase):
+    def test_transformer_pure_ffn_diagonal_D_invariance(self):
+        """Pure within-FFN ReLU D_l scaling (P_l=I) leaves S_struct_trf invariant < 1e-12."""
+        torch.manual_seed(20261)
+        tf = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=True, eps=0.0, norm_affine=True, use_final_norm=True,
+        ).double()
+        with torch.no_grad():
+            for blk in tf.blocks:
+                blk.norm1.weight.uniform_(0.5, 2.0)
+                blk.norm2.weight.uniform_(0.5, 2.0)
+            tf.final_norm.weight.uniform_(0.5, 2.0)
+
+        rng = np.random.default_rng(20262)
+        raw_d = tf.extract_weight_blocks()
+        for blk in raw_d["blocks"]:
+            s_l = np.power(10.0, rng.uniform(-2.0, 2.0, size=16))
+            blk["W_ff1"] = s_l[:, None] * blk["W_ff1"]
+            blk["W_ff2"] = blk["W_ff2"] / s_l[None, :]
+            blk["b_ff1"] = s_l * blk["b_ff1"]
+
+        tf_d = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", bias=True, eps=0.0, norm_affine=True, use_final_norm=True,
+        ).double()
+        tf_d.load_weight_blocks(raw_d)
+
+        ids = torch.randint(0, 12, (6, 4))
+        self.assertLess(float((tf(ids) - tf_d(ids)).abs().max().item()), 1e-12)
+
+        d0 = diagnose_transformer(tf, seq_len=4, n_probes=32, n_rot=6, seed=7, compute_m4=True, device="cpu")
+        d1 = diagnose_transformer(tf_d, seq_len=4, n_probes=32, n_rot=6, seed=7, compute_m4=True, device="cpu")
+        _assert_metrics_close(
+            d0,
+            d1,
+            [
+                "S_struct", "S_struct_trf", "cs_p_rot", "m4_Z_rot_joint_max",
+                "m4_Z_rot_joint_min", "l1_ffn_Z_rot_joint", "l2_ffn_Z_rot_joint",
+                "m4_E_bend", "m4_F_NL", "m4_dirichlet_wh",
+            ],
+            tol=1e-12,
+        )
+
+    def test_stiefel_projected_denominator_exact_on_affine_and_nonlinear(self):
+        """Matching Stiefel-projected cov_y_denom fixes F_NL & D_WH when d_out > K."""
+        from small_matrix_rmt import benchmark_scalability, fast_vjp_m4_bending
+
+        # 1. Exact rank-1 affine map nn.Linear(32, 64) with d_out=64 > K=16
+        torch.manual_seed(20263)
+        lin = nn.Linear(32, 64, bias=True).double()
+        with torch.no_grad():
+            u = torch.randn(64, 1, dtype=torch.float64)
+            v = torch.randn(1, 32, dtype=torch.float64)
+            lin.weight.copy_(u @ v)
+        res_aff = fast_vjp_m4_bending(lin, 32, n_probes=2048, n_vjp_dirs=16, seed=0, device="cpu", dtype="float64")
+        self.assertFalse(res_aff["output_exact"])
+        self.assertLess(abs(res_aff["F_NL"]), 0.05)
+        self.assertAlmostEqual(res_aff["dirichlet_wh"], 1.0, delta=0.05)
+
+        # 2. Multi-output nonlinear SmallMLP((32, 32, 32, 65)) with K=16 vs exact compute_m4_module
+        # (verified across 6 seeds to avoid single-draw Stiefel sampling variance)
+        mlp65 = SmallMLP((32, 32, 32, 65), activation="gelu").double()
+        e_f, e_d, e_r = [], [], []
+        for s in range(6):
+            m_ex = compute_m4_module(mlp65, 32, n_probes=512, seed=s, device="cpu", dtype="float64")
+            m_fv = fast_vjp_m4_bending(mlp65, 32, n_probes=512, n_vjp_dirs=16, seed=s, device="cpu", dtype="float64")
+            self.assertFalse(m_fv["output_exact"])
+            e_f.append(abs(m_fv["F_NL"] - m_ex["F_NL"]) / max(m_ex["F_NL"], 1e-6))
+            e_d.append(abs(m_fv["dirichlet_wh"] - m_ex["dirichlet_wh"]) / max(m_ex["dirichlet_wh"], 1e-6))
+            e_r.append(abs(m_fv["r_bend"] - m_ex["r_bend"]) / max(m_ex["r_bend"], 1e-6))
+        self.assertLess(float(np.mean(e_f)), 0.06)
+        self.assertLess(float(np.mean(e_d)), 0.03)
+        self.assertLess(float(np.mean(e_r)), 0.05)
+
+        # 3. benchmark_scalability supports multi-output d_out=64 exercising k_eff=16 < 64
+        bm = benchmark_scalability(widths=[32], d_out=64, n_vjp_dirs=16, n_probes=64, device="cpu")
+        self.assertEqual(bm["d_out"], 64)
+        self.assertFalse(bm["results"][0]["output_exact"])
+
+    def test_resmlp_o64_exact_and_transformer_global_c_e_bend(self):
+        """Exact O(64) res_jac_* invariance & global-c Transformer m4_E_bend invariance."""
+        # 1. ResMLP d_model=64 exact O(64)
+        torch.manual_seed(20264)
+        res = SmallResMLP(
+            d_in=12, d_model=64, d_out=2, n_blocks=2, d_hidden=32,
+            activation="relu", eps=0.0, use_final_norm=True,
+        ).double()
+        rng = np.random.default_rng(20265)
+        q64, _ = np.linalg.qr(rng.standard_normal((64, 64)))
+        raw_r = res.extract_weight_blocks()
+        raw_r["W_in"] = q64 @ raw_r["W_in"]
+        for blk in raw_r["blocks"]:
+            blk["W1"] = blk["W1"] @ q64.T
+            blk["W2"] = q64 @ blk["W2"]
+        raw_r["W_out"] = raw_r["W_out"] @ q64.T
+        res_g = SmallResMLP(
+            d_in=12, d_model=64, d_out=2, n_blocks=2, d_hidden=32,
+            activation="relu", eps=0.0, use_final_norm=True,
+        ).double()
+        res_g.load_weight_blocks(raw_r)
+        dr0 = diagnose_resmlp(res, n_probes=32, n_rot=0, seed=1, compute_m4=True, device="cpu")
+        dr1 = diagnose_resmlp(res_g, n_probes=32, n_rot=0, seed=1, compute_m4=True, device="cpu")
+        _assert_metrics_close(dr0, dr1, ["res_jac_stream_amp", "res_jac_blk_mean"], tol=1e-11)
+
+        # 2. Transformer global residual scalar c = 2.7 leaves m4_E_bend exact!
+        tf = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", eps=0.0, use_final_norm=True,
+        ).double()
+        c = 2.7
+        raw_t = tf.extract_weight_blocks()
+        raw_t["token_embed"] = c * raw_t["token_embed"]
+        raw_t["pos_embed"] = c * raw_t["pos_embed"]
+        for blk in raw_t["blocks"]:
+            blk["W_O"] = c * blk["W_O"]
+            blk["W_ff2"] = c * blk["W_ff2"]
+        tf_c = SmallTransformer(
+            vocab_size=12, d_model=16, n_heads=2, n_layers=2, d_ff=16, d_out=2,
+            max_seq_len=6, activation="relu", eps=0.0, use_final_norm=True,
+        ).double()
+        tf_c.load_weight_blocks(raw_t)
+        dt0 = diagnose_transformer(tf, seq_len=4, n_probes=32, n_rot=0, seed=3, compute_m4=True, device="cpu")
+        dt1 = diagnose_transformer(tf_c, seq_len=4, n_probes=32, n_rot=0, seed=3, compute_m4=True, device="cpu")
+        _assert_metrics_close(dt0, dt1, ["m4_E_bend", "m4_F_NL", "m4_dirichlet_wh", "attn_vo_fro_rel_min"], tol=1e-11)
+
+    def test_lora_sequential_pairs_and_norm_weighted_global_cosine(self):
+        """Skip parallel/cross-block q/k/v pairs & verify norm-weighted C_LoRA_global."""
+        from small_matrix_rmt import SmallViT, compute_lora_concept_overlap, diagnose_lora_model
+
+        vit = SmallViT(img_size=28, patch_size=7, d_model=16, n_heads=2, n_layers=2)
+        vit.attach_lora(rank=4, alpha=8.0, target_names=("q_proj", "k_proj", "v_proj", "o_proj"))
+        with torch.no_grad():
+            for m in vit.modules():
+                if hasattr(m, "lora_B"):
+                    m.lora_B.normal_(0.0, 0.02)
+        d_m = diagnose_lora_model(vit)
+        by_name = {a["name"]: a for a in d_m["per_adapter"]}
+        # q_proj/k_proj must NOT compose within OR across blocks!
+        for b_idx in (0, 1):
+            self.assertIsNone(by_name[f"blocks.{b_idx}.q_proj"]["Z_comp_next"])
+            self.assertIsNone(by_name[f"blocks.{b_idx}.k_proj"]["Z_comp_next"])
+            # v_proj SHOULD compose with o_proj in the same block!
+            self.assertIsNotNone(by_name[f"blocks.{b_idx}.v_proj"]["Z_comp_next"])
+
+        # True norm-weighted C_LoRA_global != unweighted C_LoRA_mean when norms differ!
+        w_big = np.eye(4, dtype=np.float64) * 10.0
+        w_small = np.eye(4, dtype=np.float64) * 1.0
+        ov = compute_lora_concept_overlap([w_big, w_small], [w_big, -w_small])
+        self.assertAlmostEqual(ov["C_LoRA_mean"], 0.0, places=12)
+        self.assertAlmostEqual(ov["C_LoRA_global"], (100.0 - 1.0) / 101.0, places=12)
 
 
 if __name__ == "__main__":

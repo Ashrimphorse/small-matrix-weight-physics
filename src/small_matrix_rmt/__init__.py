@@ -1,10 +1,15 @@
 """small_matrix_rmt: Gauge-invariant, data-free small-matrix weight physics.
 
-Public API for:
+Public API (v0.2.0) for:
   - Architecture-matched gauge canonicalization & surgical perturbations (``gauge``)
-  - Data-free M1-M4 diagnostics, HTSR baselines & continuous fusion score (``metrics``)
-  - Concept-core overlap, data-free k* prediction & Layer-k reset (``concept``)
-  - Clean PyTorch model adapters & extractors (``adapters``)
+  - Closed O(d_model)-invariant M1-M4 diagnostics, per-head weakest-link circuits,
+    Wiener-Hermite Dirichlet roughness, HTSR baselines & continuous S_struct (``metrics``)
+  - Concept-core overlap, bilinear pullback, active-subspace Procrustes,
+    data-free Probe-CKA, k* prediction & Layer-k reset (``concept``)
+  - Exact GL(r)-invariant LoRA adapter diagnostics & concept overlap (``lora``)
+  - O(M d^2) Hutch++ & batched VJP scalability engine (``scalability``)
+  - Clean PyTorch model adapters including SmallViT, SmallCharGPT,
+    nn.TransformerEncoder & full-tensor norm matching (``adapters``)
 """
 
 from .adapters import (
@@ -14,19 +19,26 @@ from .adapters import (
     PreRMSNormResBlock,
     PreRMSNormTransformerBlock,
     RMSNorm,
+    SmallCharGPT,
     SmallMLP,
     SmallResMLP,
     SmallTransformer,
+    SmallViT,
+    extract_nn_transformer_blocks,
     extract_resmlp_blocks,
     extract_sequential_linear_chain,
     extract_transformer_blocks,
+    match_all_parameter_norms,
 )
 from .concept import (
     apply_layer_k_reset,
+    compute_active_subspace_procrustes,
     compute_component_overlap_resmlp,
     compute_component_overlap_transformer,
     compute_concept_core_overlap,
+    compute_probe_cka_overlap,
     compute_self_contained_overlap_null,
+    compute_transformer_pullback_overlap,
     predict_optimal_reset_layer,
 )
 from .gauge import (
@@ -43,13 +55,24 @@ from .gauge import (
     canonical_balance_resmlp,
     canonical_balance_transformer,
 )
+from .lora import (
+    LoRALinear,
+    apply_lora_gl_gauge,
+    attach_lora_to_model,
+    canonical_balance_lora,
+    compute_lora_concept_overlap,
+    diagnose_lora_adapter,
+    diagnose_lora_model,
+    extract_lora_pairs,
+    wishart_product_kappa2_null,
+)
 from .metrics import (
     cho_saul_f_nl_null,
+    compute_composition_alignment,
     compute_continuous_structural_score,
     compute_htsr_baselines,
     compute_m1_spectral_dispersion,
     compute_m2_frame_coherence,
-    compute_composition_alignment,
     compute_m3_cross_layer_alignment,
     compute_m4_module,
     compute_m4_nonlinear_folding,
@@ -68,8 +91,13 @@ from .metrics import (
     legacy_table2_score,
     wishart_kappa2_null,
 )
+from .scalability import (
+    benchmark_scalability,
+    fast_hutchinson_kappa2,
+    fast_vjp_m4_bending,
+)
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 __all__ = [
     "__version__",
@@ -83,9 +111,13 @@ __all__ = [
     "SmallResMLP",
     "PreRMSNormTransformerBlock",
     "SmallTransformer",
+    "SmallViT",
+    "SmallCharGPT",
     "extract_sequential_linear_chain",
     "extract_resmlp_blocks",
     "extract_transformer_blocks",
+    "extract_nn_transformer_blocks",
+    "match_all_parameter_norms",
     # gauge
     "canonical_balance_mlp",
     "canonical_balance_resmlp",
@@ -130,4 +162,21 @@ __all__ = [
     "compute_self_contained_overlap_null",
     "predict_optimal_reset_layer",
     "apply_layer_k_reset",
+    "compute_active_subspace_procrustes",
+    "compute_transformer_pullback_overlap",
+    "compute_probe_cka_overlap",
+    # lora
+    "LoRALinear",
+    "attach_lora_to_model",
+    "extract_lora_pairs",
+    "wishart_product_kappa2_null",
+    "apply_lora_gl_gauge",
+    "canonical_balance_lora",
+    "diagnose_lora_adapter",
+    "diagnose_lora_model",
+    "compute_lora_concept_overlap",
+    # scalability
+    "fast_hutchinson_kappa2",
+    "fast_vjp_m4_bending",
+    "benchmark_scalability",
 ]

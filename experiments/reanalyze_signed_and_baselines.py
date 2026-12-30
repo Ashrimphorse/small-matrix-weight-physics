@@ -1,6 +1,6 @@
 """Exact post-hoc statistical re-analysis of existing raw experiment JSONs.
 
-Addresses peer-review requirements WITHOUT any new GPU training by recomputing:
+Addresses pre-release audit requirements WITHOUT any new GPU training by recomputing:
   1. Pre-declared signed AUROCs (zero post-hoc sign flipping) across C2, C3, C4,
      X1, X2, X3, and X4, explicitly flagging every sign inversion, recording
      multi-metric best-of-k selection counts alongside single pre-specified
@@ -558,7 +558,7 @@ def reanalyze_signed_aurocs(e1: Dict[str, Any], e2: Dict[str, Any]) -> Dict[str,
         }
     x4_verdict_signed = "REFUTED" if x4_kill_signed else ("CORROBORATED" if x4_pass_signed else "PARTIAL")
 
-    # Note Reviewer #2 FATAL #2 explicitly (T2_ContSeq FFN_Pi = 0.615, ResAttnFFN = 0.780)
+    # Note pre-release audit critical finding explicitly (T2_ContSeq FFN_Pi = 0.615, ResAttnFFN = 0.780)
     t2_ffn_pi = x4_tasks["T2_ContSeq"]["surgical_detection"]["FFN_Pi"]["best_of_k"]
     t2_res_af = x4_tasks["T2_ContSeq"]["surgical_detection"]["ResAttnFFN"]["best_of_k"]
 
@@ -949,7 +949,7 @@ def reanalyze_law6_p7(e3: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Part 3: Transformer Absolute PR Check (Reviewer #1 Major #10)
+# Part 3: Transformer Absolute PR Check (pre-release audit)
 # ---------------------------------------------------------------------------
 
 def reanalyze_transformer_abs_pr(e2: Dict[str, Any]) -> Dict[str, Any]:

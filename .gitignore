@@ -19,3 +19,9 @@ htmlcov/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# External dataset caches (if placed inside workspace)
+data/
+.cache/
+*.tar.gz
+*-ubyte.gz

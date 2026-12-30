@@ -1,0 +1,227 @@
+{
+  "release": "v0.2.0",
+  "small_matrix_rmt_version": "0.2.0",
+  "device": "NVIDIA GeForce RTX 4080",
+  "total_gpu_suite_elapsed_sec": 4183.0117354393005,
+  "verdict_counts": {
+    "PARTIAL": 4,
+    "REFUTED": 3,
+    "CORROBORATED": 3
+  },
+  "scorecard": [
+    {
+      "criterion": "V1",
+      "title": "Real Vision Benchmarks (Fashion-MNIST & CIFAR-10: MLP, ResMLP, ViT + Superclass Transfer)",
+      "source_file": "results/v2/exp_v2_1_vision_lora.json",
+      "verdict": "PARTIAL",
+      "elapsed_sec": 1013.9502882957458,
+      "headline": {
+        "mem_cell_primary_D_WH": {
+          "FMNIST_MLP": 1.0,
+          "FMNIST_ResMLP": 1.0,
+          "FMNIST_ViT": 1.0,
+          "CIFAR10_MLP": 1.0,
+          "CIFAR10_ResMLP": 1.0,
+          "CIFAR10_ViT": 1.0
+        },
+        "mem_ok": true,
+        "surg_ok_mlp": false,
+        "surg_ok_resmlp": true,
+        "surg_ok_vit": false,
+        "transfer_primary_arm": "PurifyCore_k2",
+        "fmnist_transfer_classes_disjoint": true,
+        "fmnist_transfer_diff": 0.033500009775161745,
+        "fmnist_transfer_p": 0.013671875,
+        "fmnist_transfer_bonf_p": 0.041015625,
+        "fmnist_shuffled_gain": 0.0023500174283981323,
+        "partial_noise_0v40_D_WH_auroc": 1.0,
+        "partial_noise_0v40_S_res_auroc": 0.08
+      }
+    },
+    {
+      "criterion": "V2",
+      "title": "Real Text Benchmark (Tiny-Shakespeare 2L Causal Char-GPT)",
+      "source_file": "results/v2/exp_v2_2_gpt_dynamics.json",
+      "verdict": "REFUTED",
+      "elapsed_sec": 616.4419767856598,
+      "headline": {
+        "gen_val_ppl_mean": 6.7487458146718495,
+        "mem_train_acc_mean": 0.9876220703125,
+        "mem_val_ce_mean": 21.368637204170227,
+        "mem_val_ppl_clamped_at_exp20": true,
+        "min_D_WH_across_runs": 2.4937777348522676,
+        "gauge_max_diff": 1.4221512856238405e-11,
+        "gauge_c1_vo_max_diff": 3.552713678800501e-15,
+        "gauge_c27_m4_E_bend_max_diff": 1.4221512856238405e-11,
+        "D_WH_mem_auroc": 1.0,
+        "rho_tot_mem_auroc": 0.06999999999999995,
+        "HeadQK_E_auroc": 0.665,
+        "HeadVO_E_auroc": 0.88,
+        "FFN_Pi_auroc": 0.94,
+        "FFN_Q_zr_min_auroc": 0.96
+      }
+    },
+    {
+      "criterion": "V3",
+      "title": "Real LoRA Adapters (r in {8,16,32}, Theorem 3f GL(r) Invariance & C_LoRA)",
+      "source_file": "results/v2/exp_v2_1_vision_lora.json",
+      "verdict": "CORROBORATED",
+      "elapsed_sec": 649.7059388160706,
+      "headline": {
+        "gl_max_inv_diff": 9.414691248821327e-14,
+        "healthy_vs_mem_primary_etaF_min": 1.0,
+        "healthy_vs_gaussian_null_primary_dk2_min": 1.0,
+        "healthy_vs_spectral_surrogate_primary_Zbase_min": 1.0,
+        "overlap_same_vs_orth_primary_subspace_min": 1.0,
+        "overlap_same_vs_mem_primary_subspace_min": 1.0,
+        "max_abs_C_LoRA_global_minus_mean": 0.19092713491607458
+      }
+    },
+    {
+      "criterion": "V4",
+      "title": "Residual & Transformer Closure (S_struct_res/trf, Gen<Mem Sign Fix, Per-Head Breaks)",
+      "source_file": "results/v2/exp_v2_4_closure_hier.json",
+      "verdict": "REFUTED",
+      "elapsed_sec": 267.6855547428131,
+      "headline": {
+        "gauge_max_all": 2.8809704986088036e-06,
+        "pure_ffn_D_max_all": 5.144329406903125e-12,
+        "pure_ffn_D_lt_1e12": false,
+        "fail_closed_ok": true,
+        "S_struct_ok": false,
+        "mem_res_ok": true,
+        "mem_t2_ok": true,
+        "mem_t1_ok": true,
+        "head_qk_primary_E_min": [
+          0.87,
+          0.82
+        ],
+        "head_vo_primary_E_min": [
+          0.97,
+          0.925
+        ],
+        "head_ok": false
+      }
+    },
+    {
+      "criterion": "V5",
+      "title": "Training Dynamics Movie #1 (Grokking Early-Warning Lead-Time on Z_17 & Z_23)",
+      "source_file": "results/v2/exp_v2_2_gpt_dynamics.json",
+      "verdict": "PARTIAL",
+      "elapsed_sec": 113.81011891365051,
+      "headline": {
+        "Z17_grokked": 10,
+        "Z23_grokked": 10,
+        "test_acc_self_lead_exact_zero": true,
+        "beats_test_acc_both_tasks": [
+          "z_core_l2",
+          "m4_dirichlet_wh"
+        ],
+        "beats_both_controls_both_tasks": [],
+        "Z17_causal_lead_z_core_l2": 1536.5,
+        "Z17_causal_lead_m1_kappa2": 1745.0,
+        "Z17_causal_lead_param_l2": -10620.0,
+        "Z23_causal_lead_z_core_l2": 1907.5,
+        "Z23_causal_lead_m1_kappa2": 1356.0,
+        "Z23_causal_lead_param_l2": -3618.0
+      }
+    },
+    {
+      "criterion": "V6",
+      "title": "Training Dynamics Movies #2 & #3 (FMNIST Bifurcation & Char-GPT Emergence)",
+      "source_file": "results/v2/exp_v2_2_gpt_dynamics.json",
+      "verdict": "CORROBORATED",
+      "elapsed_sec": 587.843142747879,
+      "headline": {
+        "m2_final_auroc_D_WH": 1.0,
+        "m2_t_sep_D_WH": 40,
+        "m2_state_at_t_sep": {
+          "step": 40,
+          "gen_epochs": 0.3413333333333333,
+          "mem_epochs": 10.24,
+          "gen_test_acc": 0.8386000514030456,
+          "mem_train_acc": 0.43770002722740176
+        },
+        "m3_start_ppl": 76.40602514806316,
+        "m3_final_ppl": 6.761856798691056,
+        "m3_min_D_WH": 0.8586261151617134,
+        "m3_raw_signed_cnt": 2,
+        "m3_detrended_signed_cnt": 2
+      }
+    },
+    {
+      "criterion": "V7",
+      "title": "Ultra-Mini to Medium Width Phase Diagram (d=8..256, Superposition & Real Data)",
+      "source_file": "results/v2/exp_v2_3_phase_scalability.json",
+      "verdict": "REFUTED",
+      "elapsed_sec": 350.3218765258789,
+      "headline": {
+        "d_c_16_32_64": [
+          8.0,
+          8.0,
+          8.0
+        ],
+        "monotonic_dc": false,
+        "sup_vs_sub_p_ok": false,
+        "s_beats_hill_small": false,
+        "s_wide_128_256_ok": false,
+        "htsr_alpha_hill_pi1_exact_0500": true,
+        "gpt_min_D_WH_ge_1": true
+      }
+    },
+    {
+      "criterion": "V8",
+      "title": "O(M d^2) Hutch++ / Batched VJP Scalability Benchmark (CUDA d=8..1024 + CPU)",
+      "source_file": "results/v2/exp_v2_3_phase_scalability.json",
+      "verdict": "PARTIAL",
+      "elapsed_sec": 3.226259708404541,
+      "headline": {
+        "max_hutchpp_rel_err_up_to_512": 0.02305701582370432,
+        "max_multi_out_vjp_mean_rel_err": 0.08823950392555088,
+        "rt_256_multi_sec": 0.019524,
+        "rt_512_multi_sec": 0.031651,
+        "rt_1024_multi_sec": 0.066589,
+        "cpu_ok": true,
+        "all_dwh_ci95_low_ge_1": true,
+        "cuda_m4_loglog_slope_128_to_1024": 0.7169665032064766,
+        "cuda_multi_out_m4_loglog_slope_128_to_1024": 0.5903719752423682,
+        "cpu_m4_loglog_slope_128_to_512": 1.1459364604411773,
+        "cpu_multi_out_m4_loglog_slope_128_to_512": 1.210933279493832
+      }
+    },
+    {
+      "criterion": "V9",
+      "title": "Hierarchical k*>=2 (Hier_4L/5L Probe-CKA) & Fixed Transformer Z_core",
+      "source_file": "results/v2/exp_v2_4_closure_hier.json",
+      "verdict": "PARTIAL",
+      "elapsed_sec": 564.7564706802368,
+      "headline": {
+        "hier_ok": false,
+        "hier_kill": false,
+        "trf_ok": false,
+        "trf_kill": false,
+        "joint_bayes_500k": 0.533336,
+        "Hier_4L_k_emp_FR": 2,
+        "Hier_4L_k_emp_FT": 3,
+        "Hier_4L_probe_med": 2.0,
+        "Hier_5L_k_emp_FR": 3,
+        "Hier_5L_k_emp_FT": 4,
+        "Hier_5L_probe_med": 2.0,
+        "T1_z1_mean": 2.68002213590584,
+        "T2_z1_mean": 4.829127154735587
+      }
+    },
+    {
+      "criterion": "V10",
+      "title": "Historical Loose-End Closure (Full-Tensor Norm Matching, CPU Fallback, CLI)",
+      "source_file": "results/v2/exp_v2_4_closure_hier.json",
+      "verdict": "CORROBORATED",
+      "elapsed_sec": 14.262770175933838,
+      "headline": {
+        "cpu_smoke_ok": true,
+        "all_norms_ok": true,
+        "all_cli_ok": true
+      }
+    }
+  ]
+}

@@ -158,12 +158,45 @@ def spearman_pair(xs: Sequence[Optional[float]], ys: Sequence[Optional[float]]) 
     return {"n": int(len(pairs)), "rho": float(res.statistic), "p": float(res.pvalue)}
 
 
+def _cluster_tie_ranks(vals: np.ndarray, tol: float = 1e-12) -> np.ndarray:
+    """Assign average ranks (1-indexed) after merging values within rel/abs tol."""
+    n = vals.size
+    if n == 0:
+        return np.array([], dtype=np.float64)
+    order = np.argsort(vals, kind="mergesort")
+    sv = vals[order]
+    ranks_sorted = np.empty(n, dtype=np.float64)
+    start = 0
+    while start < n:
+        end = start + 1
+        while end < n:
+            a = sv[end - 1]
+            b = sv[end]
+            scale = max(1.0, abs(float(a)), abs(float(b)))
+            if abs(float(b) - float(a)) <= tol * scale:
+                end += 1
+            else:
+                break
+        avg_rank = 0.5 * ((start + 1) + end)
+        ranks_sorted[start:end] = avg_rank
+        start = end
+    ranks = np.empty(n, dtype=np.float64)
+    ranks[order] = ranks_sorted
+    return ranks
+
+
 def auroc_stats(
     pos_vals: Sequence[Optional[float]],
     neg_vals: Sequence[Optional[float]],
     expected_direction: int = 1,
+    tol: float = 1e-12,
 ) -> Dict[str, Any]:
-    """Exact rank-based signed AUROC (ties=0.5) and two-sided Mann-Whitney U p-value.
+    """Exact rank-based signed AUROC (tie-tolerant, ties=0.5) and Mann-Whitney U p-value.
+
+    Values satisfying ``abs(p - n) <= tol * max(1.0, abs(p), abs(n))`` count as
+    ``0.5`` ties, preventing floating-point rounding noise (e.g. ``4e-16`` SVD
+    ties on permutation-invariant singular-value baselines) from creating
+    spurious AUROC deviations away from ``0.5000``.
 
     Pre-declared ``expected_direction``:
       * ``+1``: expect ``pos > neg`` (``auroc_signed = auroc``).
@@ -183,25 +216,41 @@ def auroc_stats(
             "n_pos": int(pos.size),
             "n_neg": int(neg.size),
             "expected_direction": int(expected_direction),
+            "tol": float(tol),
             "auroc": None,
             "auroc_signed": None,
             "sign_inverted": None,
             "auroc_unsigned_max": None,
             "mwu_p": None,
         }
-    u_res = stats.mannwhitneyu(pos, neg, alternative="two-sided")
-    auroc = float(u_res.statistic / (pos.size * neg.size))
+    combined = np.concatenate([pos, neg], axis=0)
+    ranks = _cluster_tie_ranks(combined, tol=float(tol))
+    n1 = int(pos.size)
+    n2 = int(neg.size)
+    # Pairwise exact tie-tolerant U statistic (avoids transitive drift on rare chains)
+    diff = pos[:, None] - neg[None, :]
+    scale = np.maximum(1.0, np.maximum(np.abs(pos)[:, None], np.abs(neg)[None, :]))
+    tol_mat = float(tol) * scale
+    u_stat = float(np.sum(diff > tol_mat) + 0.5 * np.sum(np.abs(diff) <= tol_mat))
+    auroc = float(u_stat / (n1 * n2))
+    # Two-sided Mann-Whitney U p-value on tie-clustered ranks
+    if np.all(ranks == ranks[0]):
+        mwu_p = 1.0
+    else:
+        u_res = stats.mannwhitneyu(ranks[:n1], ranks[n1:], alternative="two-sided")
+        mwu_p = float(u_res.pvalue)
     auroc_signed = float(1.0 - auroc) if expected_direction == -1 else auroc
     sign_inverted = bool(auroc_signed < 0.5) if expected_direction != 0 else False
     return {
-        "n_pos": int(pos.size),
-        "n_neg": int(neg.size),
+        "n_pos": n1,
+        "n_neg": n2,
         "expected_direction": int(expected_direction),
+        "tol": float(tol),
         "auroc": auroc,
         "auroc_signed": auroc_signed,
         "sign_inverted": sign_inverted,
         "auroc_unsigned_max": float(max(auroc, 1.0 - auroc)),
-        "mwu_p": float(u_res.pvalue),
+        "mwu_p": mwu_p,
     }
 
 
@@ -209,9 +258,160 @@ def exact_auroc_and_p(
     pos_vals: Sequence[Optional[float]],
     neg_vals: Sequence[Optional[float]],
     expected_direction: int = 1,
+    tol: float = 1e-12,
 ) -> Dict[str, Any]:
     """Alias for :func:`auroc_stats` returning raw signed ``auroc`` and ``auroc_signed``."""
-    return auroc_stats(pos_vals, neg_vals, expected_direction=expected_direction)
+    return auroc_stats(pos_vals, neg_vals, expected_direction=expected_direction, tol=tol)
+
+
+def paired_wilcoxon_stats(
+    a_vals: Sequence[Optional[float]],
+    b_vals: Sequence[Optional[float]],
+    direction: int = 1,
+    tol: float = 1e-12,
+) -> Dict[str, Any]:
+    """Paired Wilcoxon signed-rank test and paired win fraction (ties=0.5).
+
+    ``direction``:
+      * ``+1``: expect ``a > b`` (signed diff ``d = a - b``).
+      * ``-1``: expect ``a < b`` (signed diff ``d = b - a``).
+      * ``0``:  two-sided comparison (``d = a - b``).
+    """
+    if direction not in (-1, 0, 1):
+        raise ValueError(f"direction must be -1, 0, or +1, got {direction}")
+    pairs = [
+        (float(a), float(b))
+        for a, b in zip(a_vals, b_vals)
+        if a is not None and b is not None and math.isfinite(float(a)) and math.isfinite(float(b))
+    ]
+    n = len(pairs)
+    if n == 0:
+        return {
+            "n": 0, "direction": int(direction), "diff_mean": None, "diff_median": None,
+            "win_frac": None, "n_wins": 0, "n_ties": 0, "n_losses": 0,
+            "p_paired": None, "p_paired_one_sided": None, "wilcoxon_p": None,
+        }
+    a = np.array([p[0] for p in pairs], dtype=np.float64)
+    b = np.array([p[1] for p in pairs], dtype=np.float64)
+    raw_d = a - b
+    scale = np.maximum(1.0, np.maximum(np.abs(a), np.abs(b)))
+    raw_d = np.where(np.abs(raw_d) <= float(tol) * scale, 0.0, raw_d)
+    d = -raw_d if direction == -1 else raw_d
+    n_wins = int(np.sum(d > 0.0))
+    n_ties = int(np.sum(d == 0.0))
+    n_losses = int(np.sum(d < 0.0))
+    win_frac = float((n_wins + 0.5 * n_ties) / n)
+    d_nz = d[d != 0.0]
+    if d_nz.size == 0:
+        p_two = 1.0
+        p_one = 1.0
+    else:
+        try:
+            p_two = float(stats.wilcoxon(d_nz, alternative="two-sided").pvalue)
+        except ValueError:
+            p_two = 1.0
+        try:
+            p_one = float(stats.wilcoxon(d_nz, alternative="greater").pvalue)
+        except ValueError:
+            p_one = 1.0
+    return {
+        "n": int(n),
+        "direction": int(direction),
+        "diff_mean": float(np.mean(raw_d)),
+        "diff_median": float(np.median(raw_d)),
+        "win_frac": win_frac,
+        "n_wins": n_wins,
+        "n_ties": n_ties,
+        "n_losses": n_losses,
+        "p_paired": p_two,
+        "p_paired_one_sided": p_one,
+        "wilcoxon_p": p_two,
+    }
+
+
+def holm_bonferroni(p_map: Dict[str, Optional[float]]) -> Dict[str, Optional[float]]:
+    """Step-down Holm-Bonferroni adjusted p-values across finite entries in ``p_map``."""
+    valid = [
+        (k, float(v))
+        for k, v in p_map.items()
+        if v is not None and math.isfinite(float(v))
+    ]
+    out: Dict[str, Optional[float]] = {k: None for k in p_map}
+    m = len(valid)
+    if m == 0:
+        return out
+    valid.sort(key=lambda kv: kv[1])
+    running_max = 0.0
+    for i, (k, p_val) in enumerate(valid):
+        adj = min(1.0, max(running_max, float(m - i) * max(0.0, p_val)))
+        running_max = adj
+        out[k] = float(adj)
+    return out
+
+
+def bootstrap_ci(
+    vals: Sequence[Optional[float]],
+    n_boot: int = 2000,
+    ci: float = 0.95,
+    seed: int = 0,
+) -> Dict[str, Optional[float]]:
+    """Non-parametric percentile bootstrap CI for the sample mean."""
+    arr = np.array([float(v) for v in vals if v is not None and math.isfinite(float(v))], dtype=np.float64)
+    if arr.size == 0:
+        return {"n": 0, "mean": None, "ci_low": None, "ci_high": None, "ci": float(ci)}
+    if arr.size == 1:
+        v = float(arr[0])
+        return {"n": 1, "mean": v, "ci_low": v, "ci_high": v, "ci": float(ci)}
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, arr.size, size=(int(n_boot), arr.size))
+    means = arr[idx].mean(axis=1)
+    alpha = 0.5 * (1.0 - float(ci))
+    lo, hi = np.percentile(means, [100.0 * alpha, 100.0 * (1.0 - alpha)])
+    return {
+        "n": int(arr.size),
+        "mean": float(np.mean(arr)),
+        "ci_low": float(lo),
+        "ci_high": float(hi),
+        "ci": float(ci),
+    }
+
+
+def partial_spearman_two_covs(
+    xs: Sequence[Optional[float]],
+    ys: Sequence[Optional[float]],
+    c1: Sequence[Optional[float]],
+    c2: Sequence[Optional[float]],
+) -> Dict[str, Optional[float]]:
+    """Partial Spearman correlation between xs and ys controlling for (c1, c2)."""
+    rows = [
+        (float(x), float(y), float(a), float(b))
+        for x, y, a, b in zip(xs, ys, c1, c2)
+        if all(v is not None and math.isfinite(float(v)) for v in (x, y, a, b))
+    ]
+    n = len(rows)
+    if n < 6:
+        return {"n": n, "rho": None, "p": None}
+    mat = np.asarray(rows, dtype=np.float64)
+    rx = stats.rankdata(mat[:, 0])
+    ry = stats.rankdata(mat[:, 1])
+    z = np.column_stack([np.ones(n), stats.rankdata(mat[:, 2]), stats.rankdata(mat[:, 3])])
+    if np.std(rx) == 0.0 or np.std(ry) == 0.0:
+        return {"n": n, "rho": None, "p": None}
+    bx, _, _, _ = np.linalg.lstsq(z, rx, rcond=None)
+    by, _, _, _ = np.linalg.lstsq(z, ry, rcond=None)
+    res_x = rx - z @ bx
+    res_y = ry - z @ by
+    if np.std(res_x) < 1e-12 or np.std(res_y) < 1e-12:
+        return {"n": n, "rho": None, "p": None}
+    r = float(np.corrcoef(res_x, res_y)[0, 1])
+    r = max(-1.0, min(1.0, r))
+    df = n - 4  # intercept + 2 covariates + 1
+    if df <= 0 or abs(r) >= 1.0 - 1e-15:
+        p = 0.0 if abs(r) >= 1.0 - 1e-15 else None
+    else:
+        t_stat = r * math.sqrt(df / max(1e-30, 1.0 - r * r))
+        p = float(2.0 * stats.t.sf(abs(t_stat), df))
+    return {"n": n, "rho": r, "p": p}
 
 
 def binary_macro_f1(y_true: Sequence[int], y_score: Sequence[float], threshold: float = 0.5) -> Dict[str, float]:
