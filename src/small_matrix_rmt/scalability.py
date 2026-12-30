@@ -225,23 +225,94 @@ def _stiefel_output_probes(
     seed: int,
     device: torch.device,
     dtype: torch.dtype,
-) -> torch.Tensor:
-    """Return scaled orthonormal output probes U of shape (k, d_out) with E[U^T U] = I."""
+    y_centered: Optional[torch.Tensor] = None,
+    variance_reduction: str = "pca_stiefel",
+) -> Tuple[torch.Tensor, int]:
+    """Return variance-reduced scaled orthonormal output probes ``(U, k_exact)``.
+
+    Rows satisfy ``E[U^T U] = I_{d_out}``.
+      - When ``k >= d_out``, returns exact ``(I_{d_out}, d_out)``.
+      - When ``variance_reduction == "pca_stiefel"`` and ``y_centered`` is supplied
+        (for ``d_out <= 512``), splits ``k = k_exact + k_res`` using the top
+        ``k_exact = max(1, k // 2)`` exact principal directions ``Q_s`` of
+        ``y_centered`` (unit weight, zero sampling variance!) plus ``k_res``
+        Haar-random orthonormal directions ``Q_r`` inside ``ker(Q_s^T)`` scaled by
+        ``sqrt((d_out - k_exact) / k_res)``. Conditionally on ``y_centered``, this
+        Hutch++-style split is strictly unbiased for ``Tr(J_bar^T J_bar)`` and
+        ``Tr(Sigma_J)`` while collapsing variance on anisotropic outputs.
+      - Otherwise uses Haar-random Stiefel probes ``Q^T sqrt(d_out / k)``.
+    """
     if k >= d_out:
-        return torch.eye(d_out, device=device, dtype=dtype)
+        return torch.eye(d_out, device=device, dtype=dtype), d_out
+
     gen = torch.Generator(device="cpu")
     gen.manual_seed(int(seed))
+    vr_mode = str(variance_reduction).lower()
+    if vr_mode not in {"pca_stiefel", "stiefel", "none"}:
+        raise ValueError(
+            f"Unsupported output_variance_reduction {variance_reduction!r}; "
+            "expected 'pca_stiefel', 'stiefel', or 'none'."
+        )
+
+    use_pca = (
+        vr_mode == "pca_stiefel"
+        and y_centered is not None
+        and d_out <= 512
+        and k >= 2
+    )
+    if use_pca and y_centered is not None:
+        k_exact = max(1, min(d_out - 1, k // 2))
+        k_res = k - k_exact
+        # Exact top-k_exact principal directions of y_centered on float64 CPU/device
+        yc = y_centered.detach().double()
+        m_obs = int(yc.shape[0])
+        if m_obs >= d_out:
+            cov = yc.T @ yc
+            cov = 0.5 * (cov + cov.T)
+            evals, evecs = torch.linalg.eigh(cov)
+            q_s = evecs[:, -k_exact:].flip(dims=(1,))  # (d_out, k_exact)
+        else:
+            # Thin SVD directly avoids d_out x d_out allocation when M < d_out
+            _, _, vh = torch.linalg.svd(yc, full_matrices=False)
+            q_s = vh[:k_exact].T  # (d_out, k_exact)
+            if q_s.shape[1] < k_exact:
+                # Pad with random orthonormal directions if y_centered is rank-deficient
+                pad_need = k_exact - int(q_s.shape[1])
+                gp = torch.randn((d_out, pad_need), generator=gen, dtype=torch.float64, device="cpu").to(device)
+                gp = gp - q_s @ (q_s.T @ gp)
+                qp, _ = torch.linalg.qr(gp, mode="reduced")
+                q_s = torch.cat([q_s, qp], dim=1)
+
+        # Draw Haar-random orthonormal complement probes strictly inside ker(Q_s^T)
+        g_res = torch.randn((d_out, k_res), generator=gen, dtype=torch.float64, device="cpu").to(device)
+        g_res = g_res - q_s @ (q_s.T @ g_res)
+        # Re-orthogonalize once for float64 stability
+        g_res = g_res - q_s @ (q_s.T @ g_res)
+        q_r, r_r = torch.linalg.qr(g_res, mode="reduced")
+        sgn_r = torch.sign(torch.diagonal(r_r))
+        sgn_r = torch.where(sgn_r == 0.0, torch.ones_like(sgn_r), sgn_r)
+        q_r = q_r * sgn_r.unsqueeze(0)
+
+        scale_res = math.sqrt(float(d_out - k_exact) / float(k_res))
+        u_exact = q_s.T
+        u_res = q_r.T * scale_res
+        u = torch.cat([u_exact, u_res], dim=0)
+        return u.to(device=device, dtype=dtype), k_exact
+
     g = torch.randn((d_out, k), generator=gen, dtype=torch.float64, device="cpu")
-    q, _ = torch.linalg.qr(g, mode="reduced")
+    q, r_mat = torch.linalg.qr(g, mode="reduced")
+    sgn = torch.sign(torch.diagonal(r_mat))
+    sgn = torch.where(sgn == 0.0, torch.ones_like(sgn), sgn)
+    q = q * sgn.unsqueeze(0)
     u = q.T * math.sqrt(float(d_out) / float(k))
-    return u.to(device=device, dtype=dtype)
+    return u.to(device=device, dtype=dtype), 0
 
 
 def fast_vjp_m4_bending(
     model: nn.Module,
     d_in: Union[int, Tuple[int, ...]],
     n_probes: int = 512,
-    n_vjp_dirs: int = 16,
+    n_vjp_dirs: Optional[int] = None,
     seed: int = 0,
     scale_prod_sq: Optional[float] = None,
     device: Union[str, torch.device] = "auto",
@@ -249,12 +320,27 @@ def fast_vjp_m4_bending(
     chunk_size: int = 256,
     exact_rank_threshold: int = 1024,
     rank_probes: int = 32,
+    output_variance_reduction: str = "pca_stiefel",
+    independent_sketch: bool = True,
+    n_sketch: int = 64,
 ) -> Dict[str, Any]:
     """Compute ``F_NL``, ``dirichlet_wh``, ``E_bend``, and ``r_bend`` in ``O(K M L d^2)``.
 
     Uses exact ``eigvalsh(Sigma_J)`` streamed with ``O(M D + D^2)`` memory when
     ``d_in_flat <= exact_rank_threshold`` (default 1024 — avoiding rank-64 truncation!)
     and implicit Hutch++ participation ratio ``r_bend_pr`` when ``d_in_flat > 1024``.
+
+    When ``n_vjp_dirs is None``, defaults to ``32`` for multi-output heads
+    (``d_out > 16``) and ``16`` otherwise. For randomized outputs (``d_out > k_eff``),
+    uses Hutch++-style ``pca_stiefel`` output variance reduction by default (exact
+    top-``k_exact`` principal output directions + unbiased Haar-complement Stiefel
+    probes, with matched projected denominator ``cov_y_denom``). When
+    ``independent_sketch=True`` (Corollary U3.1), extracts ``Q_top`` from a
+    statistically independent sketch ``Z_sk`` of size ``n_sketch`` (default ``64``),
+    guaranteeing conditional unbiasedness for each projected quadratic trace form
+    (not nonlinear ratios such as ``F_NL`` or ``D_WH``). The deterministic Poincaré
+    bound ``D_WH(U_{H++} f_theta) >= 1`` holds in population (with ``O(M^{-1/2})``
+    finite-probe covariance jitter unless ``Z_eval`` is whitened).
     """
     dev = _resolve_device(device)
     dt = _resolve_dtype(dtype)
@@ -278,6 +364,9 @@ def fast_vjp_m4_bending(
     else:
         scale_norm_sq = float(scale_prod_sq) if float(scale_prod_sq) > 0.0 else 1.0
 
+    # Fast no-grad probe forward pass to determine d_out and (when d_out > k)
+    # exact output covariance principal directions for Hutch++ output splitting.
+    y_pref_chunks: List[torch.Tensor] = []
     with torch.no_grad():
         y_probe = mod_eval(z_all[:1])
         if y_probe.ndim == 1:
@@ -287,9 +376,51 @@ def fast_vjp_m4_bending(
         else:
             d_out = int(math.prod(y_probe.shape[1:]))
 
-    k_req = max(1, int(n_vjp_dirs))
-    use_exact_out = d_out <= k_req
-    u_out = _stiefel_output_probes(k_req, d_out, seed=seed + 7919, device=dev, dtype=dt)
+        if n_vjp_dirs is None:
+            k_req = 32 if d_out > 16 else 16
+        else:
+            k_req = max(1, int(n_vjp_dirs))
+
+        use_exact_out = d_out <= k_req
+        y_c_pref: Optional[torch.Tensor] = None
+        if (
+            not use_exact_out
+            and str(output_variance_reduction).lower() == "pca_stiefel"
+            and d_out <= 512
+            and k_req >= 2
+        ):
+            if independent_sketch:
+                sk_n = max(4, int(n_sketch))
+                z_sk = _get_antithetic_probes(shape_t, sk_n, seed + 51423, device=dev, dtype=dt)
+                for start in range(0, int(z_sk.shape[0]), cs):
+                    end = min(start + cs, int(z_sk.shape[0]))
+                    yp = mod_eval(z_sk[start:end])
+                    if yp.ndim == 1:
+                        yp = yp.unsqueeze(-1)
+                    elif yp.ndim > 2:
+                        yp = yp.reshape(yp.shape[0], -1)
+                    y_pref_chunks.append(yp.detach())
+            else:
+                for start in range(0, m_eff, cs):
+                    end = min(start + cs, m_eff)
+                    yp = mod_eval(z_all[start:end])
+                    if yp.ndim == 1:
+                        yp = yp.unsqueeze(-1)
+                    elif yp.ndim > 2:
+                        yp = yp.reshape(yp.shape[0], -1)
+                    y_pref_chunks.append(yp.detach())
+            y_pref = torch.cat(y_pref_chunks, dim=0)
+            y_c_pref = y_pref - y_pref.mean(dim=0, keepdim=True)
+
+    u_out, k_out_exact = _stiefel_output_probes(
+        k_req,
+        d_out,
+        seed=seed + 7919,
+        device=dev,
+        dtype=dt,
+        y_centered=y_c_pref,
+        variance_reduction=output_variance_reduction,
+    )
     k_eff = int(u_out.shape[0])
 
     inv_m = 1.0 / float(m_eff)
@@ -466,6 +597,9 @@ def fast_vjp_m4_bending(
         "n_probes": m_eff,
         "n_vjp_dirs": k_eff,
         "output_exact": bool(use_exact_out),
+        "output_exact_dirs": int(k_out_exact),
+        "output_variance_reduction": "exact" if use_exact_out else str(output_variance_reduction).lower(),
+        "independent_sketch": bool(independent_sketch) if (not use_exact_out and str(output_variance_reduction).lower() == "pca_stiefel") else False,
         "rank_method": rank_method,
         "F_NL": f_nl,
         "dirichlet_wh": dirichlet_wh,

@@ -1,0 +1,170 @@
+{
+  "release": "v1.0.0",
+  "small_matrix_rmt_version": "1.0.0",
+  "gpu_name": "NVIDIA GeForce RTX 4080",
+  "total_elapsed_sec": 3431.962614297867,
+  "verdict_counts": {
+    "PARTIAL": 1,
+    "CORROBORATED": 2,
+    "REFUTED": 1
+  },
+  "sha256_files": {
+    "exp_u1_symmetry_matching.json": "f3d11e9c5fa57ba7766e543c258948ba7c1646885af68e6b4fd72ffc15024a29",
+    "exp_u2_outline_scratchpad.json": "0b0b659377bb2d1d5be1b48587913fbdfafcb7dc7847620a70e5271b386f4921",
+    "exp_u3_partial_closures.json": "b15efb97531575920b1f5db0ed549f5ab5d32eb67fa006d057893fe6d4aca6e3",
+    "exp_u4_real_concept_programming.json": "eeb3e014dcb6669b48bcf768aa9e93623a5c3fef8c3c6bd992b55a1f9fef5503"
+  },
+  "scorecard": [
+    {
+      "criterion": "U1",
+      "title": "Symmetry-Center Matching Law (Theorem U1: Noise Geometry x 1-Bit Quotient Matrix + 4D PhaseRot + PerSampleShift + NoisyFace + Radial)",
+      "source_file": "results/v3_unified/exp_u1_symmetry_matching.json",
+      "sha256": "f3d11e9c5fa57ba7766e543c258948ba7c1646885af68e6b4fd72ffc15024a29",
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 2171.426874399185,
+      "headline": {
+        "R2H_sign_zero_ov_nuis": [
+          0.9833829676420794,
+          0.023283224143504137
+        ],
+        "Shift_c1.5_median_ov_nuis": [
+          0.9840719845321748,
+          0.02317193819988362
+        ],
+        "AsymBias_0.5_median_ov_nuis": [
+          0.9840719845321748,
+          0.02317193819988362
+        ],
+        "AddShift_Mono_pairwise_ov_nuis": [
+          0.9955793926567708,
+          0.009349466781390446
+        ],
+        "PhaseRot_SO2_chirality_ov_nuis": [
+          0.9847560932239899,
+          0.023057010792222492
+        ],
+        "Cyclic_Wrap2pi_parity_ov_nuis": [
+          0.9833829676420794,
+          0.023283224143504137
+        ],
+        "Radial_sign_zero_acc": 0.5037499999999999,
+        "Radial_pure_rmsnorm_acc": 0.5026999999999999,
+        "Radial_clean_threshold_acc": 0.7976,
+        "checks": {
+          "r2h_and_skew": true,
+          "shift_and_asymbias_median_sign": true,
+          "addshift_mono_pairwise_rank": true,
+          "phaserot_so2_chirality": true,
+          "cyclic_wrap2pi_parity": true,
+          "radial_impossibility_control": false
+        }
+      }
+    },
+    {
+      "criterion": "U2",
+      "title": "ETF Outline Core (+) Coordinate-Aligned Layered Residual Scratchpad (8-Moat DiamondMoat-D2 + Genuine G=6 Procrustes Loop)",
+      "source_file": "results/v3_unified/exp_u2_outline_scratchpad.json",
+      "sha256": "0b0b659377bb2d1d5be1b48587913fbdfafcb7dc7847620a70e5271b386f4921",
+      "verdict": "CORROBORATED",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 531.225020647049,
+      "headline": {
+        "clean_ETF_SP": 0.712675029039383,
+        "clean_ETF_M1": 0.6721500396728516,
+        "clean_SingleCut": 0.6264750242233277,
+        "clean_Unaligned": 0.6025750279426575,
+        "clean_PurifyCore_k1": 0.6791000366210938,
+        "clean_B1_only_k2": 0.6855250358581543,
+        "clean_PurifyCore_k2": 0.7862000286579132,
+        "clean_Scratch": 0.5659750282764435,
+        "nuis_ETF_SP": 0.7041250467300415,
+        "nuis_ETF_M1": 0.6120250225067139,
+        "nuis_SingleCut": 0.5859750211238861,
+        "nuis_Unaligned": 0.6064250230789184,
+        "nuis_PurifyCore_k1": 0.6824500322341919,
+        "nuis_B1_only_k2": 0.6407250344753266,
+        "nuis_PurifyCore_k2": 0.7907000303268432,
+        "nuis_Scratch": 0.5663750350475312,
+        "g6_dsub_dir_mean": 0.1784773789523724,
+        "g6_aligned_res_drift": 0.17328017503023146,
+        "g6_unaligned_res_drift": 1.436747169494629,
+        "g6_aligned_fr_res_g0": 0.7598750412464141,
+        "g6_unaligned_fr_res_g0": 0.47662501931190493,
+        "g6_alg_unit_max_drift": 2.705460246943403e-07,
+        "checks": {
+          "clean_diamond_moat_d2": true,
+          "nuis_diamond_moat_d2": true,
+          "multigen_g6_genuine_procrustes": true
+        }
+      }
+    },
+    {
+      "criterion": "U3",
+      "title": "Targeted Closure of Fixable PARTIALs (Cor. U3.1 Stiefel VJP + Disjoint X_few P4/P6 Bugfix#2 + Matched d_aux=4 Leap-4)",
+      "source_file": "results/v3_unified/exp_u3_partial_closures.json",
+      "sha256": "b15efb97531575920b1f5db0ed549f5ab5d32eb67fa006d057893fe6d4aca6e3",
+      "verdict": "CORROBORATED",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 281.3306472301483,
+      "headline": {
+        "U3a_verdict": "CORROBORATED",
+        "U3a_max_F_NL_err": 0.024142353800609005,
+        "U3a_max_D_WH_err": 0.00813143691379604,
+        "U3a_d128_haar16_F_NL": 0.05848412288410326,
+        "U3a_d128_haar32_F_NL": 0.045093955745162076,
+        "U3a_d128_pca32_F_NL": 0.024142353800609005,
+        "U3a_d128_pop8192_pca32_F_NL": 0.10220078256280352,
+        "U3a_d1024_ms": 73.71030000649625,
+        "U3b_verdict": "CORROBORATED",
+        "U3b_P4_ETF": 0.9596,
+        "U3b_P4_ZeroPad": 0.8240000000000001,
+        "U3b_P6_rho_6pt": 0.953377404168032,
+        "U3b_P6_rho_4pt": 0.9036404737821698,
+        "U3b_Leap4_1Bit4D_va": 0.8525,
+        "U3b_Leap4_cMSE4D_va": 0.5621,
+        "U3b_Leap4_cHub4D_ov": 0.6895552766371134
+      }
+    },
+    {
+      "criterion": "U4",
+      "title": "End-to-End Real-Data Concept-Level Weight-Space Programming (Fashion-MNIST Disjoint + Tiny-Shakespeare LoRA r=16)",
+      "source_file": "results/v3_unified/exp_u4_real_concept_programming.json",
+      "sha256": "eeb3e014dcb6669b48bcf768aa9e93623a5c3fef8c3c6bd992b55a1f9fef5503",
+      "verdict": "REFUTED",
+      "kill_triggered": true,
+      "kill_reasons": [
+        "U4a:FMNIST_AddShift_Pos_Loc_vs_Mismatched_not_sig",
+        "U4b:TSV_tuned_vs_TA_tuned_mean_not_sig"
+      ],
+      "elapsed_sec": 447.9800720214844,
+      "headline": {
+        "U4a_verdict": "REFUTED",
+        "U4a_R2H_Localized": 0.8427000403404236,
+        "U4a_R2H_ETF_k1": 0.8399500370025634,
+        "U4a_R2H_Matched_k2": 0.8415500402450562,
+        "U4a_R2H_MSE": 0.7992000341415405,
+        "U4a_R2H_Mismatched1B": 0.8459000408649444,
+        "U4a_R2H_Scratch": 0.8233500361442566,
+        "U4a_Add_Localized": 0.8427000403404236,
+        "U4a_Add_ETF_k1": 0.8399500370025634,
+        "U4a_Add_Matched_k2": 0.8415500402450562,
+        "U4a_Add_Mismatched1B": 0.8466500520706177,
+        "U4a_Add_Scratch": 0.8233500361442566,
+        "U4b_verdict": "REFUTED",
+        "U4b_gl16_max_err": 3.774758283725532e-14,
+        "U4b_Z_base_auroc": 1.0,
+        "U4b_C_orth_auroc": 1.0,
+        "U4b_C_mem_auroc": 1.0,
+        "U4b_TSV_tuned_mean_ppl": 34.924052357507364,
+        "U4b_TSV_fixed_mean_ppl": 34.927876594240345,
+        "U4b_Avg_mean_ppl": 35.67101705808315,
+        "U4b_TA_tuned_mean_ppl": 35.66092273280755,
+        "U4b_TA_untuned_mean_ppl": 52.75685403821465
+      }
+    }
+  ]
+}

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "small-matrix-weight-physics"
-version = "0.2.0"
-description = "Gauge-invariant, data-free weight diagnostics and concept-core geometry for small neural weight matrices."
+version = "1.0.0"
+description = "Unified gauge-invariant weight diagnostics, concept extraction, forward instantiation, and concept-level weight-space programming."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -15,11 +15,13 @@ keywords = [
     "neural-network-weights",
     "gauge-invariance",
     "superposition",
+    "concept-extraction",
+    "concept-instantiation",
     "mechanistic-interpretability",
     "pytorch",
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
@@ -51,3 +53,4 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["small_matrix_rmt*", "concept_extraction*", "concept_instantiation*"]

@@ -4,6 +4,14 @@ Subcommands:
   - ``diagnose``: run gauge-invariant data-free diagnostics on a saved checkpoint.
   - ``compare``:  run ``Z_core`` transferability gate (or ``C_LoRA`` overlap)
     between two checkpoints and print recommended reset depth ``k*``.
+  - ``instantiate``: recommend a symmetry-matched 1-bit quotient from noise
+    geometry (Theorem U1) and optionally compile a canonical geometry core.
+  - ``extract``:  extract shared concept basis ``U_hat`` (GrassmannCore) across
+    two or more checkpoints (optionally with PR-CondRepCore depth localization).
+  - ``compose``:  compose concept subspaces into a single Layer-1 weight matrix
+    (``direct_sum_2r``, ``direct_sum_r``, ``etf``, ``iso_c``, or ``rand_ortho``).
+  - ``program``:  compile a full ``ConceptProgram`` (``etf``, ``proj``,
+    ``direct_sum``, ``etf_comp``, or ``outline_scratchpad``).
   - ``benchmark``: benchmark ``O(M d^2)`` Hutchinson / VJP scalability across widths.
 """
 
@@ -11,13 +19,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import pickle
 import sys
 from typing import Any, Dict, List, Optional, Sequence
 
+import numpy as np
 import torch
 import torch.nn as nn
 
-from .adapters import SmallCharGPT, SmallMLP, SmallResMLP, SmallTransformer, SmallViT
+from .adapters import SmallCharGPT, SmallMLP, SmallResMLP, SmallTransformer, SmallViT, extract_sequential_linear_chain
 from .concept import (
     compute_component_overlap_resmlp,
     compute_component_overlap_transformer,
@@ -27,8 +37,29 @@ from .concept import (
     compute_transformer_pullback_overlap,
     predict_optimal_reset_layer,
 )
+from .extraction import (
+    compose_direct_sum_2r,
+    compose_direct_sum_r,
+    compose_grassmann_etf,
+    compose_iso_c,
+    compose_rand_ortho,
+    grassmann_proj_mean,
+    grassmann_spec_gram,
+    participation_ratio,
+    pr_cond_repcore_localize,
+    spectral_kappa2,
+    to_json_safe,
+)
+from .instantiation import (
+    GEOMETRY_MODES,
+    build_geometry_core,
+    compute_cone_metrics,
+    sample_orthonormal_basis,
+    select_onebit_quotient,
+)
 from .lora import compute_lora_concept_overlap, diagnose_lora_model
 from .metrics import diagnose_model, diagnose_resmlp, diagnose_transformer
+from .programming import compile_program
 from .scalability import benchmark_scalability, fast_vjp_m4_bending
 
 
@@ -55,8 +86,23 @@ def _load_model(
     unsafe_pickle: bool = False,
 ) -> nn.Module:
     map_loc = "cpu" if device == "auto" else device
-    obj = torch.load(ckpt_path, map_location=map_loc, weights_only=(not unsafe_pickle))
-    extra_cfg: Dict[str, Any] = json.loads(config_json) if config_json else {}
+    try:
+        obj = torch.load(ckpt_path, map_location=map_loc, weights_only=(not unsafe_pickle))
+    except pickle.UnpicklingError as exc:
+        raise ValueError(
+            "checkpoint contains a pickled nn.Module; re-save state_dict or pass --unsafe-pickle if trusted."
+        ) from exc
+    except RuntimeError as exc:
+        msg = str(exc)
+        if not unsafe_pickle and ("weights only" in msg.lower() or "weights_only" in msg.lower()):
+            raise ValueError(
+                "checkpoint contains a pickled nn.Module; re-save state_dict or pass --unsafe-pickle if trusted."
+            ) from exc
+        raise
+    try:
+        extra_cfg: Dict[str, Any] = json.loads(config_json) if config_json else {}
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid --config JSON: {exc.msg}.") from exc
 
     if isinstance(obj, nn.Module):
         model = obj
@@ -345,6 +391,255 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_instantiate(args: argparse.Namespace) -> int:
+    q_spec = select_onebit_quotient(args.noise_geometry)
+    out: Dict[str, Any] = {
+        "onebit_spec": q_spec,
+        "d_in": int(args.d_in),
+        "r": int(args.r),
+        "d_hid": int(args.d_hid),
+        "mode": args.mode,
+    }
+    if args.build_core:
+        u0 = sample_orthonormal_basis(args.r, args.d_in, seed=args.seed)
+        built = build_geometry_core(
+            u0, mode=args.mode, d_hid=args.d_hid, seed=args.seed, target_norm=args.target_norm
+        )
+        cone = compute_cone_metrics(built["W_core"], u0, n_z=args.n_z, seed=args.seed)
+        out["core"] = {
+            "w_core_shape": list(built["W_core"].shape),
+            "n_nonzero_rows": int(built["n_nonzero_rows"]),
+            "fro_norm": float(built["fro_norm"]),
+            "kappa2_sub": float(cone["kappa2_sub"]),
+            "mu_dead": float(cone["mu_dead"]),
+            "cone_aperture": float(cone["cone_aperture"]),
+            "delta_cone": float(cone["delta_cone"]),
+        }
+        if args.out:
+            torch.save(
+                {
+                    "U0": torch.tensor(u0, dtype=torch.float64),
+                    "W_core": torch.tensor(built["W_core"], dtype=torch.float64),
+                    "metadata": to_json_safe(out),
+                },
+                args.out,
+            )
+            out["saved_to"] = str(args.out)
+
+    safe = to_json_safe(out)
+    if args.json:
+        print(json.dumps(safe, indent=2, allow_nan=False))
+    else:
+        flat: Dict[str, Any] = {
+            "noise_geometry": q_spec["noise_geometry"],
+            "quotient": q_spec["quotient"],
+            "symmetry_group": q_spec["symmetry_group"],
+            "symmetry_center": q_spec["symmetry_center"],
+            "feasible": q_spec["feasible"],
+            "loss_hint": q_spec["loss_hint"],
+        }
+        if "core" in safe:
+            flat.update(safe["core"])
+        if "saved_to" in safe:
+            flat["saved_to"] = safe["saved_to"]
+        _print_kv_table(
+            "Symmetry-Center Matching Law & Instantiation Core",
+            flat,
+            list(flat.keys()),
+        )
+    return 0
+
+
+def _cmd_extract(args: argparse.Namespace) -> int:
+    if len(args.ckpts) < 2:
+        raise ValueError("extract requires at least 2 checkpoints via --ckpts.")
+    models = [
+        _load_model(p, args.arch, args.config, args.device, unsafe_pickle=bool(args.unsafe_pickle))
+        for p in args.ckpts
+    ]
+    method = args.method.lower()
+    if method == "auto":
+        method = "proj-mean" if len(models) >= 3 else "spec-gram"
+    if method == "proj-mean":
+        ext = grassmann_proj_mean(
+            models, r_out=args.r_out, n_null=args.n_null, seed=args.seed
+        )
+        method_used = "grassmann_proj_mean"
+    else:
+        ext = grassmann_spec_gram(
+            models, r_out=args.r_out, n_null=args.n_null, seed=args.seed
+        )
+        method_used = "grassmann_spec_gram"
+
+    out: Dict[str, Any] = {
+        "method": method_used,
+        "n_models": len(models),
+        "r_hat": int(ext["r_hat"]),
+        "r_used": int(ext["r_used"]),
+        "spectral_cliff": float(ext["spectral_cliff"]),
+        "u_hat_shape": list(ext["U0_hat"].shape),
+        "top_evals": [float(v) for v in ext["evals"][: min(10, len(ext["evals"]))]],
+    }
+    if args.localize:
+        arch_loc = "transformer" if isinstance(models[0], SmallTransformer) else (
+            "resmlp" if isinstance(models[0], SmallResMLP) else "mlp"
+        )
+        loc = pr_cond_repcore_localize(
+            models[0], models[1], arch=arch_loc, n_probes=args.n_probes, n_null=min(args.n_null, 24), seed=args.seed
+        )
+        out["localization"] = to_json_safe(loc)
+    if args.out:
+        save_payload = {
+            "U_hat": torch.tensor(ext["U0_hat"], dtype=torch.float64),
+            "evals": torch.tensor(ext["evals"], dtype=torch.float64),
+            "metadata": out,
+        }
+        torch.save(save_payload, args.out)
+        out["saved_to"] = str(args.out)
+
+    safe = to_json_safe(out)
+    if args.json:
+        print(json.dumps(safe, indent=2, allow_nan=False))
+    else:
+        _print_kv_table(
+            "Post-Hoc Concept Extraction (GrassmannCore)",
+            safe,
+            ["method", "n_models", "r_hat", "r_used", "spectral_cliff", "u_hat_shape", "saved_to"],
+        )
+    return 0
+
+
+def _cmd_compose(args: argparse.Namespace) -> int:
+    if len(args.ckpts) < 2:
+        raise ValueError("compose requires at least 2 checkpoints via --ckpts.")
+    models = [
+        _load_model(p, args.arch, args.config, args.device, unsafe_pickle=bool(args.unsafe_pickle))
+        for p in args.ckpts
+    ]
+    w1_list: List[np.ndarray] = []
+    u_list: List[np.ndarray] = []
+    for m in models:
+        ws, _, _, _ = extract_sequential_linear_chain(m)
+        w1 = ws[0].detach().cpu().to(torch.float64).numpy()
+        w1_list.append(w1)
+        _, _, vt = np.linalg.svd(w1, full_matrices=False)
+        r_m = args.r if args.r is not None else max(1, min(min(w1.shape), int(np.ceil(participation_ratio(w1)))))
+        u_list.append(vt[:r_m].copy())
+
+    d_out = args.d_out if args.d_out is not None else int(w1_list[0].shape[0])
+    mode = args.mode.lower()
+    if mode == "direct_sum_2r":
+        comp = compose_direct_sum_2r(u_list, d_out=d_out, seed=args.seed, return_info=True)
+    elif mode == "direct_sum_r":
+        comp = compose_direct_sum_r(u_list, d_out=d_out, seed=args.seed, return_info=True)
+    elif mode == "etf":
+        comp = compose_grassmann_etf(u_list, d_out=d_out, n_iters=args.n_iters, seed=args.seed)
+    elif mode == "iso_c":
+        comp = compose_iso_c(w1_list, return_info=True)
+    elif mode == "rand_ortho":
+        comp = compose_rand_ortho(u_list, d_out=d_out, seed=args.seed, return_info=True)
+    else:
+        raise ValueError(f"Unsupported compose mode {args.mode!r}.")
+
+    w_comp = comp["W_comp"]
+    out: Dict[str, Any] = {
+        "mode": mode,
+        "n_models": len(models),
+        "w_comp_shape": list(w_comp.shape),
+        "kappa2": float(comp.get("kappa2", spectral_kappa2(w_comp))),
+        "rho_lin": comp.get("rho_lin"),
+        "rho_relu": comp.get("rho_relu"),
+        "welch_bound": comp.get("welch_bound"),
+        "max_interf": comp.get("max_interf"),
+        "mean_interf": comp.get("mean_interf"),
+    }
+    if args.out:
+        torch.save(
+            {"W_comp": torch.tensor(w_comp, dtype=torch.float64), "metadata": to_json_safe(out)},
+            args.out,
+        )
+        out["saved_to"] = str(args.out)
+
+    safe = to_json_safe(out)
+    if args.json:
+        print(json.dumps(safe, indent=2, allow_nan=False))
+    else:
+        _print_kv_table(
+            "Zero-Retraining Multi-Concept Composition",
+            safe,
+            ["mode", "n_models", "w_comp_shape", "kappa2", "rho_lin", "welch_bound", "max_interf", "saved_to"],
+        )
+    return 0
+
+
+def _cmd_program(args: argparse.Namespace) -> int:
+    if len(args.ckpts) < 1:
+        raise ValueError("program requires at least 1 checkpoint via --ckpts.")
+    models = [
+        _load_model(p, args.arch, args.config, args.device, unsafe_pickle=bool(args.unsafe_pickle))
+        for p in args.ckpts
+    ]
+    prog = compile_program(
+        models=models,
+        compile_mode=args.mode,
+        noise_geometry=args.noise_geometry,
+        r_concept=args.r_concept,
+        depth_k=args.depth_k,
+        residual_rank=args.residual_rank,
+        aligned=(not args.unaligned),
+        extraction_mode=args.extraction_mode,
+        d_out=args.d_out,
+        diagnose=(not args.no_diagnose),
+        localize=(not args.no_localize),
+        n_probes=args.n_probes,
+        n_null=args.n_null,
+        n_z=args.n_z,
+        seed=args.seed,
+    )
+    summary = prog.to_dict()
+    if args.out:
+        payload: Dict[str, Any] = {
+            "summary": summary,
+            "U_hat": torch.tensor(prog.core.U_hat, dtype=torch.float64),
+            "W_core": torch.tensor(prog.core.W_core, dtype=torch.float64),
+        }
+        if prog.model is not None:
+            payload["state_dict"] = prog.model.state_dict()
+        torch.save(payload, args.out)
+        summary["saved_to"] = str(args.out)
+
+    if args.json:
+        print(json.dumps(summary, indent=2, allow_nan=False))
+    else:
+        flat = {
+            "compile_mode": summary["compile_mode"],
+            "noise_geometry": summary["noise_geometry"],
+            "core_geometry": summary["core"]["geometry"],
+            "core_rank": summary["core"]["rank"],
+            "core_kappa2": summary["core"]["kappa2"],
+            "core_mu_dead": summary["core"]["mu_dead"],
+            "core_depth_k": summary["core"]["depth_k"],
+            "has_scratchpad": summary["scratchpad"] is not None,
+            "saved_to": summary.get("saved_to"),
+        }
+        _print_kv_table(
+            "Unified Concept Program",
+            flat,
+            [
+                "compile_mode",
+                "noise_geometry",
+                "core_geometry",
+                "core_rank",
+                "core_kappa2",
+                "core_mu_dead",
+                "core_depth_k",
+                "has_scratchpad",
+                "saved_to",
+            ],
+        )
+    return 0
+
+
 def _cmd_benchmark(args: argparse.Namespace) -> int:
     res = benchmark_scalability(
         widths=args.widths,
@@ -420,6 +715,76 @@ def build_parser() -> argparse.ArgumentParser:
     p_cmp.add_argument("--json", action="store_true")
     p_cmp.set_defaults(func=_cmd_compare)
 
+    p_inst = sub.add_parser("instantiate", help="Select symmetry-matched 1-bit quotient and optionally build a core.")
+    p_inst.add_argument("--noise-geometry", required=True, help="Noise geometry name or alias (e.g. R2H_Mult, Shift_c1.5, PhaseRot_SO2).")
+    p_inst.add_argument("--d-in", type=int, default=32)
+    p_inst.add_argument("--r", type=int, default=4)
+    p_inst.add_argument("--d-hid", type=int, default=32)
+    p_inst.add_argument("--mode", default="ETF", choices=list(GEOMETRY_MODES))
+    p_inst.add_argument("--target-norm", default="kaiming")
+    p_inst.add_argument("--n-z", type=int, default=1024)
+    p_inst.add_argument("--no-build-core", dest="build_core", action="store_false")
+    p_inst.set_defaults(build_core=True)
+    p_inst.add_argument("--out", default=None, help="Optional output path to save generated core tensors (.pt).")
+    p_inst.add_argument("--seed", type=int, default=0)
+    p_inst.add_argument("--json", action="store_true")
+    p_inst.set_defaults(func=_cmd_instantiate)
+
+    p_ext = sub.add_parser("extract", help="Extract shared concept basis U_hat across checkpoints.")
+    p_ext.add_argument("--ckpts", nargs="+", required=True, help="Two or more PyTorch checkpoint paths.")
+    p_ext.add_argument("--arch", default="auto", choices=["auto", "mlp", "resmlp", "transformer", "vit", "chargpt"])
+    p_ext.add_argument("--config", default=None, help="Optional JSON string of model constructor kwargs.")
+    p_ext.add_argument("--method", default="auto", choices=["auto", "proj-mean", "spec-gram"])
+    p_ext.add_argument("--r-out", type=int, default=None, help="Optional fixed output subspace rank.")
+    p_ext.add_argument("--n-null", type=int, default=32)
+    p_ext.add_argument("--n-probes", type=int, default=512)
+    p_ext.add_argument("--localize", action="store_true", help="Also run PR-CondRepCore depth localization.")
+    p_ext.add_argument("--out", default=None, help="Optional output path to save extracted tensors (.pt).")
+    p_ext.add_argument("--device", default="auto")
+    p_ext.add_argument("--unsafe-pickle", action="store_true", help="Allow torch.load(weights_only=False) (TRUSTED FILES ONLY!).")
+    p_ext.add_argument("--seed", type=int, default=0)
+    p_ext.add_argument("--json", action="store_true")
+    p_ext.set_defaults(func=_cmd_extract)
+
+    p_comp = sub.add_parser("compose", help="Compose multiple concept checkpoints into one Layer-1 matrix.")
+    p_comp.add_argument("--ckpts", nargs="+", required=True, help="Two or more PyTorch checkpoint paths.")
+    p_comp.add_argument("--arch", default="auto", choices=["auto", "mlp", "resmlp", "transformer", "vit", "chargpt"])
+    p_comp.add_argument("--config", default=None, help="Optional JSON string of model constructor kwargs.")
+    p_comp.add_argument("--mode", default="etf", choices=["direct_sum_2r", "direct_sum_r", "etf", "iso_c", "rand_ortho"])
+    p_comp.add_argument("--r", type=int, default=None, help="Per-concept subspace rank (auto PR if omitted).")
+    p_comp.add_argument("--d-out", type=int, default=None, help="Target Layer-1 row width.")
+    p_comp.add_argument("--n-iters", type=int, default=200, help="Iterations for ETF alternating projection.")
+    p_comp.add_argument("--out", default=None, help="Optional output path to save composed matrix (.pt).")
+    p_comp.add_argument("--device", default="auto")
+    p_comp.add_argument("--unsafe-pickle", action="store_true", help="Allow torch.load(weights_only=False) (TRUSTED FILES ONLY!).")
+    p_comp.add_argument("--seed", type=int, default=0)
+    p_comp.add_argument("--json", action="store_true")
+    p_comp.set_defaults(func=_cmd_compose)
+
+    p_prog = sub.add_parser("program", help="Compile a unified ConceptProgram from checkpoint(s).")
+    p_prog.add_argument("--ckpts", nargs="+", required=True, help="One or more PyTorch checkpoint paths.")
+    p_prog.add_argument("--arch", default="auto", choices=["auto", "mlp", "resmlp", "transformer", "vit", "chargpt"])
+    p_prog.add_argument("--config", default=None, help="Optional JSON string of model constructor kwargs.")
+    p_prog.add_argument("--mode", default="outline_scratchpad", choices=["etf", "proj", "direct_sum", "etf_comp", "outline_scratchpad"])
+    p_prog.add_argument("--noise-geometry", default=None, help="Noise geometry for Symmetry-Center Matching Law.")
+    p_prog.add_argument("--r-concept", type=int, default=None)
+    p_prog.add_argument("--depth-k", type=int, default=None)
+    p_prog.add_argument("--residual-rank", type=int, default=None)
+    p_prog.add_argument("--unaligned", action="store_true", help="Disable ETF coordinate alignment (ablation).")
+    p_prog.add_argument("--extraction-mode", default="auto", choices=["auto", "proj_mean", "spec_gram"])
+    p_prog.add_argument("--d-out", type=int, default=None)
+    p_prog.add_argument("--no-diagnose", action="store_true")
+    p_prog.add_argument("--no-localize", action="store_true")
+    p_prog.add_argument("--n-probes", type=int, default=256)
+    p_prog.add_argument("--n-null", type=int, default=12)
+    p_prog.add_argument("--n-z", type=int, default=1024)
+    p_prog.add_argument("--out", default=None, help="Optional output path to save program artifact (.pt).")
+    p_prog.add_argument("--device", default="auto")
+    p_prog.add_argument("--unsafe-pickle", action="store_true", help="Allow torch.load(weights_only=False) (TRUSTED FILES ONLY!).")
+    p_prog.add_argument("--seed", type=int, default=0)
+    p_prog.add_argument("--json", action="store_true")
+    p_prog.set_defaults(func=_cmd_program)
+
     p_bench = sub.add_parser("benchmark", help="Benchmark O(M d^2) scalability across widths.")
     p_bench.add_argument("--widths", type=int, nargs="+", default=[16, 32, 64, 128, 256])
     p_bench.add_argument("--device", default="auto")
@@ -438,7 +803,16 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except (pickle.UnpicklingError, FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
+        msg = str(exc)
+        if isinstance(exc, pickle.UnpicklingError):
+            msg = "checkpoint contains a pickled nn.Module; re-save state_dict or pass --unsafe-pickle if trusted."
+        elif isinstance(exc, json.JSONDecodeError):
+            msg = f"invalid JSON argument: {exc.msg}."
+        print(f"Error: {msg}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
