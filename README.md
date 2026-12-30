@@ -9,6 +9,7 @@
 **Why do tiny neural networks look like random noise the smarter and more compressed they get — and how can you inspect weights, LoRA adapters, grokking trajectories, and layer transferability with zero data?**
 
 > **Navigation:** [English Research Paper (`PAPER.md`)](PAPER.md) · [中文研究论文 (`PAPER_ZH.md`)](PAPER_ZH.md) · [中文说明 (`README_ZH.md`)](README_ZH.md) · [Transparent Pre-Registered Audit & Falsification Ledger (`AUDIT_LOG.md`)](AUDIT_LOG.md)
+> **Companion Subproject:** [Post-Hoc Concept Extraction & Weight-Space Superposition Composition (`projects/posthoc-concept-extraction/`, `concept-extraction-v0.1.0`)](projects/posthoc-concept-extraction/README.md) — self-contained MIT package, audited proofs, and dual-ledger results (zero `small_matrix_rmt` runtime dependency).
 
 > [!NOTE]
 > **Attribution / Scope:** The core conjecture and structural design were proposed by the human author. Proofs, experiments, and audit-log entries were generated with AI assistance and are included for reproducibility. The author cannot independently explain every proof step; readers are encouraged to verify via the provided scripts and [`AUDIT_LOG.md`](AUDIT_LOG.md). This repository is a public record of an AI-assisted conjecture → proof → experiment workflow, not a claim of peer-reviewed correctness.

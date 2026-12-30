@@ -1,0 +1,1015 @@
+{
+  "sprint": "Stage 2 Post-Hoc Concept Extraction & Weight-Space Superposition Composition",
+  "domain_scope": "100% domain-neutral pure mathematical deep-learning physics",
+  "n_seeds_per_cell": 10,
+  "device": "cuda (NVIDIA GeForce RTX 4080)",
+  "total_elapsed_sec": 6362.341183423996,
+  "guardrails": {
+    "finite_json_all_5_files": true,
+    "g10_1_full_tensor_norm_match_rel_err": {
+      "p1_max": 1.7659061876859438e-08,
+      "p2_t1_max": 1.4599676022649733e-08,
+      "p2_t2_max": 2.2777776267972656e-08,
+      "p34_mlp_max": 2.455726759925363e-08,
+      "p34_resmlp_max": 2.028337500376569e-08,
+      "p5_max": 1.6288356620005116e-08,
+      "p6_regime_i_max": 1.6659676454953282e-08
+    },
+    "g10_1_global_max_rel_err": 2.455726759925363e-08,
+    "g10_1_all_below_1e_6": true,
+    "g4_empirical_joint_bayes": {
+      "p1": {
+        "Clean_FamA_M2": {
+          "mean_jb": 0.5143000000000001,
+          "max_jb": 0.5226666666666666
+        },
+        "Clean_FamA_M3": {
+          "mean_jb": 0.5200666666666666,
+          "max_jb": 0.5296666666666666
+        },
+        "Clean_FamB_Z17_M3": {
+          "mean_jb": 0.6155172413793103,
+          "max_jb": 0.6724137931034483
+        },
+        "FamA_Nuis_gam1p5_M3": {
+          "mean_jb": 0.517525,
+          "max_jb": 0.52275
+        },
+        "FamA_Nuis_gam2plus_M3": {
+          "mean_jb": 0.5161,
+          "max_jb": 0.5255
+        }
+      },
+      "p34": {
+        "D1_FamA_5L_ReLU": {
+          "mean_jb": 0.5097750000000001,
+          "max_jb": 0.515
+        },
+        "D1_FamA_5L_GELU": {
+          "mean_jb": 0.5097750000000001,
+          "max_jb": 0.515
+        },
+        "D2_DiamondMoat_5L_ReLU": {
+          "mean_jb": 0.51285,
+          "max_jb": 0.51625
+        },
+        "D2_DiamondMoat_5L_GELU": {
+          "mean_jb": 0.51285,
+          "max_jb": 0.51625
+        },
+        "D3_HierNet_6L_ReLU": {
+          "mean_jb": 0.5150750000000001,
+          "max_jb": 0.52375
+        },
+        "D3_AbsFold_6L_ReLU": {
+          "mean_jb": 0.51255,
+          "max_jb": 0.51675
+        }
+      },
+      "p5": {
+        "Clean_DiamondMoat_D2": 0.521,
+        "Nuis_DiamondMoat_D2_Nuis": 0.52175
+      },
+      "p6": {
+        "M2": {
+          "max_jb_ind": 0.5273333333333333,
+          "max_jb_cross": 0.54
+        },
+        "M4": {
+          "max_jb_ind": 0.5316666666666666,
+          "max_jb_cross": 0.5333333333333333
+        }
+      }
+    },
+    "g9_source_convergence": {
+      "p1": {
+        "Clean_FamA_M2": {
+          "mean_src": 0.9684333205223083,
+          "min_src": 0.9616666436195374
+        },
+        "Clean_FamA_M3": {
+          "mean_src": 0.967977770169576,
+          "min_src": 0.9606666564941406
+        },
+        "Clean_FamB_Z17_M3": {
+          "mean_src": 0.8448275804519654,
+          "min_src": 0.7413793206214905
+        },
+        "FamA_Nuis_gam1p5_M3": {
+          "mean_src": 0.9381250460942586,
+          "min_src": 0.5700000524520874
+        },
+        "FamA_Nuis_gam2plus_M3": {
+          "mean_src": 0.9229500393072764,
+          "min_src": 0.5952500104904175
+        }
+      },
+      "p2c_z17_pclass": {
+        "mean_val_acc": 0.943103450536728,
+        "min_val_acc": 0.8275861740112305
+      },
+      "p2d_t1_z17_k1": {
+        "a": 0.9120689630508423,
+        "b": 0.9224137902259827,
+        "o": 0.9431034445762634
+      },
+      "p2d_t2_contseq": {
+        "a": 0.9442666590213775,
+        "b": 0.9419999897480011,
+        "o": 0.9415333211421967
+      },
+      "p34_mlp": {
+        "D1_FamA_5L_ReLU": {
+          "mean_M1": 0.9522250413894653,
+          "mean_M2": 0.9497750401496887
+        },
+        "D1_FamA_5L_GELU": {
+          "mean_M1": 0.9715500354766846,
+          "mean_M2": 0.9694000363349915
+        },
+        "D2_DiamondMoat_5L_ReLU": {
+          "mean_M1": 0.8115250468254089,
+          "mean_M2": 0.8204000353813171
+        },
+        "D2_DiamondMoat_5L_GELU": {
+          "mean_M1": 0.8181500375270844,
+          "mean_M2": 0.8144500434398652
+        },
+        "D3_HierNet_6L_ReLU": {
+          "mean_M1": 0.8854000389575958,
+          "mean_M2": 0.8847500443458557
+        },
+        "D3_AbsFold_6L_ReLU": {
+          "mean_M1": 0.6258250296115875,
+          "mean_M2": 0.6184750318527221
+        }
+      },
+      "p34_expl": {
+        "ResMLP_4Blk_D1_FamA": {
+          "mean_M1": 0.9635250508785248,
+          "mean_M2": 0.9635500490665436
+        },
+        "ResMLP_4Blk_D2_DiamondMoat": {
+          "mean_M1": 0.7965000391006469,
+          "mean_M2": 0.7976250350475311
+        },
+        "Transformer_2L_T1_Z17_k1": {
+          "mean_M1": 0.9172413766384124,
+          "mean_M2": 0.8982758581638336
+        }
+      },
+      "p5": {
+        "Clean_DiamondMoat_D2": {
+          "mean_src": 0.7771750430266062,
+          "min_src": 0.765250027179718
+        },
+        "Nuis_DiamondMoat_D2_Nuis": {
+          "mean_src": 0.7733667075634003,
+          "min_src": 0.7570000290870667
+        }
+      },
+      "p6_regime_i": {
+        "M2": {
+          "mean_src": 0.9680416584014893,
+          "min_src": 0.9606666564941406
+        },
+        "M4": {
+          "mean_src": 0.9678916580975055,
+          "min_src": 0.9603333473205566
+        }
+      }
+    }
+  },
+  "predictions": {
+    "P1": {
+      "verdict_strict_prereg": "REFUTED",
+      "key_metrics": {
+        "Clean_FamA_M2_SpecGram_Proj": {
+          "ov": 0.997989575229638,
+          "B3_FR": 0.9407666504383088,
+          "SVD_Proj_B3_FR": 0.8917999804019928,
+          "Align_B3_FR": 0.8867333233356476,
+          "PC_L1_B3_FR": 0.8991333365440368,
+          "Scratch_B3_FR": 0.5990999877452851
+        },
+        "Clean_FamA_M3_ProjMean_GD_Proj": {
+          "ov": 0.9986816569240373,
+          "B3_FR": 0.9378999948501587,
+          "SVD_Proj_B3_FR": 0.8690999925136567,
+          "Align_B3_FR": 0.8955999851226807,
+          "PC_L1_B3_FR": 0.9218333303928375,
+          "Scratch_B3_FR": 0.6039666533470154,
+          "pc_capture": 1.0505452934124488
+        },
+        "Clean_FamB_Z17_M3": {
+          "ProjMean_GD_B3_FR": 0.6413792997598649,
+          "ProjMean_GD_r_hats": [
+            3,
+            3,
+            0,
+            3,
+            0,
+            3,
+            3,
+            2,
+            1,
+            3
+          ],
+          "SpecGram_B3_FR": 0.8517241299152374,
+          "SpecGram_r_hats": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "SVD_Proj_B3_FR": 0.6999999940395355,
+          "Align_B3_FR": 0.7051724016666412,
+          "max_jb_58_val": 0.6724137931034483
+        },
+        "FamA_Nuis_gam1p5_M3": {
+          "gamma_emp_mean": 1.464207464741508,
+          "ProjMean_GD_ov": 0.991831041718323,
+          "ProjMean_GD_B3_FR": 0.8319750308990479,
+          "SVD_Proj_ov": 0.46083924512093394,
+          "SVD_Proj_B3_FR": 0.5772500336170197,
+          "SpecGram_r_hats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "SpecGram_B3_FR": 0.610025042295456,
+          "Align_B3_FR": 0.7712250411510467,
+          "p_vs_SVD_Proj": 0.0029296875
+        },
+        "FamA_Nuis_gam2plus_M3": {
+          "gamma_emp_mean": 0.9713690537237986,
+          "note": "Under-calibrated distractor weight 0.50 yielded actual mean gamma_emp=0.97 (<2.0); SpecGram did not collapse at 0.97.",
+          "ProjMean_GD_B3_FR": 0.8621000468730926,
+          "SVD_Proj_B3_FR": 0.6917000353336334,
+          "p_vs_SVD_Proj": 0.0029296875
+        }
+      },
+      "verdict_details": {
+        "verdict": "REFUTED",
+        "Clean_FamA_M3": {
+          "pass": true,
+          "kill": false,
+          "beat_sc": true,
+          "sigs_vs_4": 4,
+          "ov": 0.9986816569240373,
+          "svd_proj_ov": 0.9706301038866343,
+          "pc_capture": 1.0505452934124488
+        },
+        "Clean_FamB_Z17_M3": {
+          "pass": false,
+          "kill": true,
+          "beat_sc": true,
+          "sigs_vs_4": 0,
+          "ov": 0.6521258194067409,
+          "svd_proj_ov": 0.6272005760834369,
+          "pc_capture": 0.6117021192966436
+        },
+        "FamA_Nuis_gam1p5_M3": {
+          "pass": false,
+          "kill": false,
+          "ov": 0.991831041718323,
+          "gap_vs_svd_proj": 0.25472499728202824,
+          "p_vs_svd_proj": 0.0029296875,
+          "all_6": false
+        },
+        "FamA_Nuis_gam2plus_M3": {
+          "pass": false,
+          "kill": false,
+          "ov": 0.9952309496427173,
+          "gap_vs_svd_proj": 0.17040001153945916,
+          "p_vs_svd_proj": 0.0029296875,
+          "all_6": false
+        }
+      },
+      "root_cause_note": "Clean FamA M2/M3 PASS (ov=0.998/0.999, 10/10 exact r=4, 105% PC capture) and FamA-Nuis gam=1.46 crushes SVD-Proj (+25.5%, p=0.0029) & collapses SpecGram (0/10 detected). Pre-declared KILL triggered ONLY by Clean_FamB_Z17_M3 where Gavish-Donoho under-selected r_m<4 on anisotropic Z17 spectra (r_gd=[3,3,0,3,0,3,3,2,1,3] -> B3=0.641), whereas SpecGram recovered 10/10 exact r=4 (B3=0.852). Also 58-pair Z17 val JB=0.672 exceeded 0.55 and FamA_Nuis_gam2plus achieved gam_emp=0.97 (<2.0)."
+    },
+    "P2": {
+      "verdict_strict_prereg": "REFUTED",
+      "key_metrics": {
+        "p2a_mae_by_D": {
+          "32": 0.042101098295493154,
+          "100": 0.016187552799726078,
+          "200": 0.009716174499499375
+        },
+        "p2a_breakdowns": {
+          "r_eq_d_all_zero": true,
+          "M2_false_extra_dims": 10.0,
+          "M3_false_extra_dims": 0.0,
+          "cond0_partial_recall_full": 0.25000000000000006,
+          "cond0_partial_ov_true_2d": 1.0000000000000002
+        },
+        "p2b_confounder": {
+          "pre_r_hat": 8.0,
+          "pre_auroc_u0_vs_uc": 0.48,
+          "post_r_hat": 4.0,
+          "post_ov_u0": 0.9985585974443973,
+          "post_ov_uc": 0.0003768292464826123
+        },
+        "p2c_z17_frequencies": {
+          "mean_val_acc": 0.943103450536728,
+          "min_val_acc": 0.8275861740112305,
+          "rho_inter_vs_gram_raw": {
+            "rho": 0.7118594623372592,
+            "p_two_sided": 4.191712849511167e-08
+          },
+          "rho_power_cos_vs_gram_raw": {
+            "rho": 0.7919631093544137,
+            "p_two_sided": 9.225761867029822e-11
+          }
+        },
+        "p2d_T1_Z17_k1": {
+          "gram_null_mean": -5.938606867412162e-34,
+          "proc_null_mean": 0.8656358425562036,
+          "gram_z_same_median": -0.06606211575188964,
+          "proc_z_same_median": 0.33488400298604654,
+          "gram_signed_auroc_all_neg": 0.69,
+          "gram_fp_rate_z2": 0.0
+        },
+        "p2d_T2_ContSeq": {
+          "gram_null_mean": 0.0,
+          "proc_null_mean": 0.8815162101725258,
+          "gram_z_same_median": 8.77638694843152,
+          "proc_z_same_median": 7.5662869856606445,
+          "gram_signed_auroc_all_neg": 1.0,
+          "gram_fp_rate_z2": 0.0
+        }
+      },
+      "verdict_details": {
+        "verdict": "REFUTED",
+        "ok_2a": true,
+        "mae_kill": false,
+        "ok_2b": true,
+        "ok_2c": false,
+        "ok_2d": false,
+        "kill_2d": true
+      },
+      "root_cause_note": "(2a) PASS, (2b) PASS, (2c) rho=+0.712 (p=4.19e-8; 1/10 seed acc=0.828<0.85), (2d) T2_ContSeq PASS (AUROC=1.000, Z=+8.78, null=0.000 vs Proc 0.882). Pre-declared KILL triggered ONLY by T1_Z17(k=1) where Zero-Diag Gram completely eliminated null collapse (-0.000 vs Proc 0.866) with FP=0.00, yet Z_same=-0.07 (vs Proc +0.33, AUROC=0.690) because MSE training at wd=0.1 reached 91-94% without decaying non-k=1 random frequencies in E (unlike wd=1.0 grokked circuits)."
+    },
+    "P3": {
+      "verdict_strict_prereg": "CORROBORATED",
+      "key_metrics": {
+        "D1_FamA_5L_ReLU": {
+          "k_mode_FR": 1,
+          "k_mode_FT": 1,
+          "mean_loso_FR": 0.8251750409603119,
+          "mean_keep_all_FR": 0.504075026512146,
+          "delta_spec_FR": 0.32510001957416534,
+          "mean_lin_acc": 0.4994250237941742,
+          "mean_1L_few": 0.6139750242233276,
+          "mean_M1": 0.9522250413894653,
+          "mean_M2": 0.9497750401496887,
+          "FR_mean_per_k": [
+            0.5908750236034394,
+            0.8251750409603119,
+            0.7738000392913819,
+            0.562600028514862,
+            0.504075026512146
+          ],
+          "FT_mean_per_k": [
+            0.5908750236034394,
+            0.7791000425815582,
+            0.7575500309467316,
+            0.714950031042099,
+            0.7234000384807586
+          ]
+        },
+        "D1_FamA_5L_GELU": {
+          "k_mode_FR": 1,
+          "k_mode_FT": 1,
+          "mean_loso_FR": 0.8578000485897064,
+          "mean_keep_all_FR": 0.5043250173330307,
+          "delta_spec_FR": 0.35492503046989443,
+          "mean_lin_acc": 0.499450021982193,
+          "mean_1L_few": 0.6139750242233276,
+          "mean_M1": 0.9715500354766846,
+          "mean_M2": 0.9694000363349915,
+          "FR_mean_per_k": [
+            0.6094750344753266,
+            0.8578000485897064,
+            0.7845500349998474,
+            0.5212750196456909,
+            0.5043250173330307
+          ],
+          "FT_mean_per_k": [
+            0.6094750344753266,
+            0.7852000415325164,
+            0.7635750293731689,
+            0.7246500313282013,
+            0.7362500429153442
+          ]
+        },
+        "D2_DiamondMoat_5L_ReLU": {
+          "k_mode_FR": 2,
+          "k_mode_FT": 2,
+          "mean_loso_FR": 0.7853250443935395,
+          "mean_keep_all_FR": 0.5473250210285187,
+          "delta_spec_FR": 0.2875250160694122,
+          "mean_lin_acc": 0.5013250201940537,
+          "mean_1L_few": 0.574450033903122,
+          "mean_M1": 0.8115250468254089,
+          "mean_M2": 0.8204000353813171,
+          "FR_mean_per_k": [
+            0.572225022315979,
+            0.6742750406265259,
+            0.7853250443935395,
+            0.7821750342845917,
+            0.5473250210285187
+          ],
+          "FT_mean_per_k": [
+            0.572225022315979,
+            0.678950035572052,
+            0.6863250315189362,
+            0.6862000405788422,
+            0.6846750319004059
+          ]
+        },
+        "D2_DiamondMoat_5L_GELU": {
+          "k_mode_FR": 2,
+          "k_mode_FT": 2,
+          "mean_loso_FR": 0.7170750379562378,
+          "mean_keep_all_FR": 0.5250000298023224,
+          "delta_spec_FR": 0.21787501275539398,
+          "mean_lin_acc": 0.5013250201940537,
+          "mean_1L_few": 0.574450033903122,
+          "mean_M1": 0.8181500375270844,
+          "mean_M2": 0.8144500434398652,
+          "FR_mean_per_k": [
+            0.5833000183105469,
+            0.6779750287532806,
+            0.7170750379562378,
+            0.678950035572052,
+            0.5250000298023224
+          ],
+          "FT_mean_per_k": [
+            0.5833000183105469,
+            0.6697750389575958,
+            0.6718250274658203,
+            0.6706250250339508,
+            0.6650500297546387
+          ]
+        },
+        "D3_HierNet_6L_ReLU": {
+          "k_mode_FR": 3,
+          "k_mode_FT": 5,
+          "mean_loso_FR": 0.7962000370025635,
+          "mean_keep_all_FR": 0.5456750333309174,
+          "delta_spec_FR": 0.29717501997947693,
+          "mean_lin_acc": 0.5342500269412994,
+          "mean_1L_few": 0.5308500349521637,
+          "mean_M1": 0.8854000389575958,
+          "mean_M2": 0.8847500443458557,
+          "FR_mean_per_k": [
+            0.5335000216960907,
+            0.6493750274181366,
+            0.7397750377655029,
+            0.7962000370025635,
+            0.7101500332355499,
+            0.5456750333309174
+          ],
+          "FT_mean_per_k": [
+            0.5335000216960907,
+            0.5799000263214111,
+            0.6050250232219696,
+            0.6104750335216522,
+            0.6035750329494476,
+            0.6116250216960907
+          ]
+        },
+        "D3_AbsFold_6L_ReLU": {
+          "k_mode_FR": 0,
+          "k_mode_FT": 2,
+          "mean_loso_FR": 0.5129000216722488,
+          "mean_keep_all_FR": 0.5007750302553177,
+          "delta_spec_FR": 0.003299999237060547,
+          "mean_lin_acc": 0.5035750269889832,
+          "mean_1L_few": 0.5145250260829926,
+          "mean_M1": 0.6258250296115875,
+          "mean_M2": 0.6184750318527221,
+          "FR_mean_per_k": [
+            0.5129000216722488,
+            0.5084750115871429,
+            0.5039250284433365,
+            0.4981000244617462,
+            0.4975750297307968,
+            0.5007750302553177
+          ],
+          "FT_mean_per_k": [
+            0.5129000216722488,
+            0.5143750220537185,
+            0.5146000266075135,
+            0.5102500289678573,
+            0.5128000259399415,
+            0.510050019621849
+          ]
+        }
+      },
+      "verdict_details": {
+        "verdict": "CORROBORATED",
+        "k_modes_FR": {
+          "D1_ReLU": 1,
+          "D2_ReLU": 2,
+          "D3_HierNet_ReLU": 3
+        },
+        "order_ok": true,
+        "d2_ok": true,
+        "d2_kill": false,
+        "d3_ok": true,
+        "d3_kill": false,
+        "keep_all_beats_of_3": 3,
+        "shortcut_kill": false,
+        "src_g9_kill": false
+      },
+      "root_cause_note": "Full CORROBORATE across converged zero-shortcut MLP ladder: LOSO selects exact k*=1 (D1 ReLU/GELU), k*=2 (D2 ReLU +11.1% vs k=1 p=0.00098; D2 GELU +3.9% p=0.0068), k*=3 (D3 HierNet beta=0.10 +14.7% vs k=1 p=0.00098, +5.6% vs k=2 p=0.00098), beating Keep All by +19.2% to +35.4% with Delta_spec +21.8% to +35.5%. Pure zero-linear 3-fold D3_AbsFold stalled below G9 (M1=0.626, M2=0.618, flat FR ~0.50), reported honestly as Leap-4 boundary."
+    },
+    "P4": {
+      "verdict_strict_prereg": "REFUTED",
+      "key_metrics": {
+        "verdict": "REFUTED",
+        "per_seed_oracle_capture": {
+          "PR_CondRepCore": 0.9190873166211554,
+          "Const_k1": 0.7303263161702137,
+          "Const_k2": 0.8454513269940291,
+          "Const_k3": 0.42732664349667604,
+          "wilcoxon_vs_k1": {
+            "mean_diff": 0.18876100045094174,
+            "median_diff": 0.0,
+            "p_two_sided": 5.1004140096676164e-05,
+            "p_greater": 2.5502070048338082e-05
+          },
+          "wilcoxon_vs_k2": {
+            "mean_diff": 0.07363598962712631,
+            "median_diff": 0.04638214205146124,
+            "p_two_sided": 0.0654641458669213,
+            "p_greater": 0.03273207293346065
+          },
+          "wilcoxon_vs_k3": {
+            "mean_diff": 0.4917606731244794,
+            "median_diff": 0.08873534765114754,
+            "p_two_sided": 6.755567160971948e-05,
+            "p_greater": 3.377783580485974e-05
+          }
+        },
+        "median_pred_oracle_capture": {
+          "pred": 0.9487858024668623,
+          "k1": 0.7303263161702137,
+          "k2": 0.8454513269940291,
+          "k3": 0.42732664349667604
+        },
+        "d1_exact_k1_rate": 0.95,
+        "d1_leak_kge2_rate": 0.05,
+        "control_rejection_rate": 1.0,
+        "stratified_perm_cell_layer": {
+          "spearman_rho": 0.7979071716419013,
+          "p_two_sided": 0.6352364763523648,
+          "p_greater": 0.6352364763523648,
+          "mean_within_rho": 0.04742708692003801,
+          "p_two_sided_within": 0.5172482751724827,
+          "p_greater_within": 0.25847415258474155,
+          "n_strata": 21,
+          "n_valid_within_strata": 21,
+          "n_perm": 10000
+        },
+        "stratified_perm_cell": {
+          "spearman_rho": 0.7979071716419013,
+          "p_two_sided": 9.999000099990002e-05,
+          "p_greater": 9.999000099990002e-05,
+          "mean_within_rho": 0.7664871237032786,
+          "p_two_sided_within": 9.999000099990002e-05,
+          "p_greater_within": 9.999000099990002e-05,
+          "n_strata": 5,
+          "n_valid_within_strata": 5,
+          "n_perm": 10000
+        },
+        "pooled_spearman_neg_layer_idx": 0.7638081952319935,
+        "pooled_spearman_ind_l1": 0.6840519369439729
+      },
+      "exploratory_cross_arch": {
+        "ResMLP_4Blk_D1_FamA": {
+          "mean_M1": 0.9635250508785248,
+          "mean_M2": 0.9635500490665436,
+          "pos_k": [
+            3,
+            3,
+            3,
+            3,
+            4,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ortho_k": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mem_k": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "ResMLP_4Blk_D2_DiamondMoat": {
+          "mean_M1": 0.7965000391006469,
+          "mean_M2": 0.7976250350475311,
+          "pos_k": [
+            1,
+            4,
+            1,
+            5,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ortho_k": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mem_k": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Transformer_2L_T1_Z17_k1": {
+          "mean_M1": 0.9172413766384124,
+          "mean_M2": 0.8982758581638336,
+          "pos_k": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ortho_k": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mem_k": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "verdict_details": {
+        "verdict": "REFUTED",
+        "per_seed_oracle_capture": {
+          "PR_CondRepCore": 0.9190873166211554,
+          "Const_k1": 0.7303263161702137,
+          "Const_k2": 0.8454513269940291,
+          "Const_k3": 0.42732664349667604,
+          "wilcoxon_vs_k1": {
+            "mean_diff": 0.18876100045094174,
+            "median_diff": 0.0,
+            "p_two_sided": 5.1004140096676164e-05,
+            "p_greater": 2.5502070048338082e-05
+          },
+          "wilcoxon_vs_k2": {
+            "mean_diff": 0.07363598962712631,
+            "median_diff": 0.04638214205146124,
+            "p_two_sided": 0.0654641458669213,
+            "p_greater": 0.03273207293346065
+          },
+          "wilcoxon_vs_k3": {
+            "mean_diff": 0.4917606731244794,
+            "median_diff": 0.08873534765114754,
+            "p_two_sided": 6.755567160971948e-05,
+            "p_greater": 3.377783580485974e-05
+          }
+        },
+        "median_pred_oracle_capture": {
+          "pred": 0.9487858024668623,
+          "k1": 0.7303263161702137,
+          "k2": 0.8454513269940291,
+          "k3": 0.42732664349667604
+        },
+        "d1_exact_k1_rate": 0.95,
+        "d1_leak_kge2_rate": 0.05,
+        "control_rejection_rate": 1.0,
+        "stratified_perm_cell_layer": {
+          "spearman_rho": 0.7979071716419013,
+          "p_two_sided": 0.6352364763523648,
+          "p_greater": 0.6352364763523648,
+          "mean_within_rho": 0.04742708692003801,
+          "p_two_sided_within": 0.5172482751724827,
+          "p_greater_within": 0.25847415258474155,
+          "n_strata": 21,
+          "n_valid_within_strata": 21,
+          "n_perm": 10000
+        },
+        "stratified_perm_cell": {
+          "spearman_rho": 0.7979071716419013,
+          "p_two_sided": 9.999000099990002e-05,
+          "p_greater": 9.999000099990002e-05,
+          "mean_within_rho": 0.7664871237032786,
+          "p_two_sided_within": 9.999000099990002e-05,
+          "p_greater_within": 9.999000099990002e-05,
+          "n_strata": 5,
+          "n_valid_within_strata": 5,
+          "n_perm": 10000
+        },
+        "pooled_spearman_neg_layer_idx": 0.7638081952319935,
+        "pooled_spearman_ind_l1": 0.6840519369439729
+      },
+      "root_cause_note": "Per-seed oracle capture=0.9191 (median-pred=0.9488) crushes Const_k1=0.7303 (p_gt=2.55e-5), Const_k2=0.8455 (p_gt=0.0327), Const_k3=0.4273 (p_gt=3.38e-5); D=1 exact k=1=95.0% (19/20, leak=5.0%); control rejection=100.0% (100/100 MLPs, 160/160 incl. ResMLP & Trans); stratified-by-cell 10k perm rho=+0.7979 (within_rho=+0.7665, p=9.999e-5) beating -layer_idx (0.7638) & 1[l=1] (0.6841). Script KILL triggered SOLELY by literal (cell, layer) double-stratification (p_two=0.635), which removes all layer variation and permutes only 10 i.i.d. replicate seeds within a fixed (cell, layer). Flagged explicitly for @ce-skeptic adjudication without altering primary JSON."
+    },
+    "P5": {
+      "verdict_strict_prereg": "REFUTED",
+      "key_metrics": {
+        "Clean_DiamondMoat_D2": {
+          "mean_src": 0.7771750430266062,
+          "r_hats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "RD_FR": 0.5667500257492065,
+          "PC2_FR": 0.6734250247478485,
+          "PC1_FR": 0.6499000370502472,
+          "B1_FR": 0.5885000228881836,
+          "Scratch_FR": 0.5667500257492065
+        },
+        "Nuis_DiamondMoat_D2_Nuis": {
+          "mean_src": 0.7733667075634003,
+          "r_hats": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "distill_r2": 0.8668410509745279,
+          "RD_FR": 0.5517750263214112,
+          "PC2_FR": 0.680150032043457,
+          "PC1_FR": 0.6520500242710113,
+          "B1_FR": 0.5530500292778016,
+          "Scratch_FR": 0.5758750200271606
+        },
+        "negative_bias_stress": {
+          "b1_0": {
+            "b1_value": 0.0,
+            "mean_sigma_adaptive": 1.0,
+            "active_frac_fixed": 0.5,
+            "active_frac_adaptive": 0.5,
+            "distill_r2_fixed": 0.9785805926216973,
+            "distill_r2_adaptive": 0.9785805926216973,
+            "transfer_FR_fixed": 0.8443333566188812,
+            "transfer_FR_adaptive": 0.8443333566188812
+          },
+          "b1_-2": {
+            "b1_value": -2.0,
+            "mean_sigma_adaptive": 3.000000005286041,
+            "active_frac_fixed": 0.0226875,
+            "active_frac_adaptive": 0.251271875,
+            "distill_r2_fixed": 0.4034964301896382,
+            "distill_r2_adaptive": 0.8670414083031858,
+            "transfer_FR_fixed": 0.6937777936458588,
+            "transfer_FR_adaptive": 0.7958889067173004
+          },
+          "b1_-4": {
+            "b1_value": -4.0,
+            "mean_sigma_adaptive": 6.000000010572082,
+            "active_frac_fixed": 3.7500000000000003e-05,
+            "active_frac_adaptive": 0.251271875,
+            "distill_r2_fixed": 0.030017602539062504,
+            "distill_r2_adaptive": 0.8451293562531008,
+            "transfer_FR_fixed": 0.5386666834354401,
+            "transfer_FR_adaptive": 0.7744444608688354
+          }
+        }
+      },
+      "verdict_details": {
+        "verdict": "REFUTED",
+        "clean_ok": false,
+        "nuis_ok": false,
+        "nuis_gap_vs_b1_k2": -0.0012750029563903809,
+        "nuis_p_vs_b1_k2": 0.71484375,
+        "nuis_pc2_capture": -0.23111954858353817,
+        "nuis_extra_ok": false,
+        "adaptive_b4_ok": true
+      },
+      "root_cause_note": "Negative-bias adaptive sigma_probe PASS (b1=-4: active 0.0000->0.2513, R2 0.030->0.845, FR 0.539->0.774, +23.5%). On r=16 8-moat D2 cells, source models failed G9 (src=0.777/0.773<0.80 at n_tr=20000; n_tr=40000 needed as shown in P34!), and d_hid=64 MAXVAR null (z_stop=2.5, reg=2e-3) fail-closed to r_hat=0 (Clean) or r_hat=1 (Nuis, R2=0.867), collapsing transfer to Scratch despite massive PC2-B1 power (+8.4% Clean, +12.7% Nuis)."
+    },
+    "P6": {
+      "verdict_strict_prereg": "PARTIAL",
+      "key_metrics": {
+        "regime_i_M2": {
+          "DirectSum_2r": {
+            "b3": 0.9017166644334793,
+            "cross": 0.8471666574478149
+          },
+          "DirectSum_r": {
+            "b3": 0.8981499940156936,
+            "cross": 0.8221666574478149
+          },
+          "Rotated_Ortho_Q": {
+            "b3": 0.8479333251714707,
+            "cross": 0.8445999920368195
+          },
+          "TaskArith": {
+            "b3": 0.7825333207845688,
+            "cross": 0.7724666655063629
+          },
+          "Core0_Only": {
+            "b3": 0.7245999947190285,
+            "cross": 0.4965999960899353
+          },
+          "Scratch": {
+            "b3": 0.6375666618347168,
+            "cross": 0.6261666595935822
+          }
+        },
+        "regime_i_M4": {
+          "DirectSum_2r": {
+            "b3": 0.8026499912142754,
+            "cross": 0.7196333289146424
+          },
+          "DirectSum_r": {
+            "b3": 0.7347916573286056,
+            "cross": 0.6767666637897491
+          },
+          "Rotated_Ortho_Q": {
+            "b3": 0.6905749887228012,
+            "cross": 0.6822666645050048
+          },
+          "TaskArith": {
+            "b3": 0.6299666613340378,
+            "cross": 0.6262333214282989
+          },
+          "Core0_Only": {
+            "b3": 0.6123249925673008,
+            "cross": 0.4979999989271164
+          },
+          "Scratch": {
+            "b3": 0.634099991619587,
+            "cross": 0.6194666564464569
+          }
+        },
+        "regime_iia_summary": {
+          "M4_rho1.0": {
+            "kappa2": 1.0,
+            "welch_bound": 0.0,
+            "max_interf": 3.021248648059833e-31,
+            "sparse_ETF": 1.0,
+            "pw_ETF_min": 1.0,
+            "pw_IsoC_min": 0.8365500000000001,
+            "dn_ETF_min": 1.0,
+            "dn_IsoC_min": 0.737125
+          },
+          "M6_rho1.5": {
+            "kappa2": 1.0,
+            "welch_bound": 0.4,
+            "max_interf": 0.4027776769596406,
+            "sparse_ETF": 1.0,
+            "pw_ETF_min": 0.8452499999999998,
+            "pw_IsoC_min": 0.8073750000000001,
+            "dn_ETF_min": 0.702025,
+            "dn_IsoC_min": 0.6513
+          },
+          "M8_rho2.0": {
+            "kappa2": 1.0,
+            "welch_bound": 0.5714285714285714,
+            "max_interf": 0.5714502086343833,
+            "sparse_ETF": 1.0,
+            "pw_ETF_min": 0.8241999999999999,
+            "pw_IsoC_min": 0.794975,
+            "dn_ETF_min": 0.6335249999999999,
+            "dn_IsoC_min": 0.610125
+          },
+          "M12_rho3.0": {
+            "kappa2": 1.0,
+            "welch_bound": 0.7272727272727273,
+            "max_interf": 0.7273943996220023,
+            "sparse_ETF": 1.0,
+            "pw_ETF_min": 0.80345,
+            "pw_IsoC_min": 0.78605,
+            "dn_ETF_min": 0.5763,
+            "dn_IsoC_min": 0.5713999999999999
+          }
+        },
+        "regime_iib_checks": {
+          "kappa2_all_exact": true,
+          "sparse_k1_all_ge_098": true,
+          "pw_15_min_gap_vs_isoc": 0.03787499999999977,
+          "dn_15_min_gap_vs_isoc": 0.05072500000000002,
+          "pw_20_min_gap_vs_isoc": 0.029224999999999945,
+          "dn_20_min_gap_vs_isoc": 0.023399999999999865,
+          "iib_pw_ok": false,
+          "iib_dn_ok": false,
+          "iib_dense_wall_rho3": 0.5377999991178513,
+          "iib_dense_wall_ok": false
+        }
+      },
+      "verdict_details": {
+        "verdict": "PARTIAL",
+        "p6a_pass": true,
+        "p6a_kill": false,
+        "p6ba_pass": false,
+        "p6ba_kill": false,
+        "p6bb_pass": false,
+        "checks": {
+          "kappa2_all_exact": true,
+          "sparse_k1_all_ge_098": true,
+          "pw_15_min_gap_vs_isoc": 0.03787499999999977,
+          "dn_15_min_gap_vs_isoc": 0.05072500000000002,
+          "pw_20_min_gap_vs_isoc": 0.029224999999999945,
+          "dn_20_min_gap_vs_isoc": 0.023399999999999865,
+          "iib_pw_ok": false,
+          "iib_dn_ok": false,
+          "iib_dense_wall_rho3": 0.5377999991178513,
+          "iib_dense_wall_ok": false
+        }
+      },
+      "root_cause_note": "Zero kill triggers. Regime I (6a) FULL PASS on end-to-end extracted cores (ov=0.999; M2/M4 DS2r beats Rot/TA/Scratch & unlocks Cross B^(AxB)=0.847/0.720 vs Core0=0.497/0.498). Regime II-A (6b-A) achieves exact kappa2=1.000000, sparse=1.000, Welch equality, and beats Iso-C(clean) worst-case min by +3.79%/+5.07% at rho=1.5 and +2.92%/+2.34% at rho=2.0 (0.16% shy of +2.5% gate on rho=2.0 dense). Regime II-B (6b-B) confirms b=-1 trap collapse (0.802->0.539), beats RandOrtho/TA on PW through rho=2.0 (p<=0.0098; rho=3.0 p=0.0127), dense wall rho=3.0=0.538 (0.008 above 0.53)."
+    }
+  },
+  "summary_counts_strict_prereg": {
+    "CORROBORATED": 1,
+    "PARTIAL": 1,
+    "REFUTED": 4
+  }
+}

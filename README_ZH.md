@@ -9,6 +9,7 @@
 **为什么微小神经网络压得越聪明，传统权重体检反而越觉得它是白噪声？——以及如何在完全不用数据的情况下，检测权重、LoRA 适配器、顿悟轨迹与多层迁移边界。**
 
 > **文档导航：** [英文论文 (`PAPER.md`)](PAPER.md) · [中文完整论文 (`PAPER_ZH.md`)](PAPER_ZH.md) · [英文主页 (`README.md`)](README.md) · [透明预注册审计与证伪总账 (`AUDIT_LOG.md`)](AUDIT_LOG.md)
+> **配套子项目：** [事后概念提取与权重空间叠加组合（`projects/posthoc-concept-extraction/`，`concept-extraction-v0.1.0`）](projects/posthoc-concept-extraction/README_ZH.md) — 独立 MIT 包、经审计证明与双账本结果（无 `small_matrix_rmt` 运行时依赖）。
 
 > [!NOTE]
 > **署名与范围声明（Attribution / Scope）：** 本项目的核心猜想与结构设计由人类作者提出；数学证明、实验代码与审计日志在 AI 辅助下生成，并全部公开以供独立复现。作者无法独立逐行解释每一条证明步骤，欢迎读者通过本仓库提供的脚本与 [`AUDIT_LOG.md`](AUDIT_LOG.md) 自行检验。本仓库是对一次“AI 辅助：猜想 → 证明 → 实验 → 对抗审计”研究流程的公开记录，不代表经过传统同行评议的正确性背书。

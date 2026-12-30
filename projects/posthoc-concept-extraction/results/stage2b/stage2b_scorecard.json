@@ -1,0 +1,58 @@
+{
+  "sprint": "Stage 2a Primary Ledger (Immutable) + Stage 2b Bug-Fix Addendum",
+  "device": "cuda",
+  "n_seeds_per_cell": 10,
+  "elapsed_sec_stage2b": 1527.5643601417542,
+  "stage2a_sha256_preserved": true,
+  "stage2a_sha256": {
+    "p1_extraction.json": "78e280d25b861333caccd4de6af4deab9976380d537a6042f7705ff7c659b8db",
+    "p2_identifiability.json": "f808cc89dba110017316c79437eae27862d66acd143ff53a840c9bfb6487d3d6",
+    "p34_depth_hierarchy.json": "89cd7aacaa18a2a50e47988be4531592b4d05b85ccb430d45328ffdf1d1b2474",
+    "p5_repcore.json": "77d047f31a0a0be2c86aca843b3ddd1e5f73758fe33bd047916add6ddb10d6c8",
+    "p6_composition.json": "cd6b7038a2a723c3f9d8882dca9f2c20e3d37c930ad6a29006de3dc0491375d7",
+    "stage2_scorecard.json": "6712b1bc70c1d54b6a5da797fe35ddd6077a7ef46a8e5401e850d984a6820043"
+  },
+  "stage2b_global_max_norm_rel_err": 2.110024361369176e-08,
+  "stage2b_all_below_1e_6": true,
+  "stage2a_primary_ledger_immutable": {
+    "counts": {
+      "CORROBORATED": 1,
+      "PARTIAL": 1,
+      "REFUTED": 4
+    },
+    "verdicts": {
+      "P1": "REFUTED",
+      "P2": "REFUTED",
+      "P3": "CORROBORATED",
+      "P4": "REFUTED",
+      "P5": "REFUTED",
+      "P6": "PARTIAL"
+    }
+  },
+  "stage2b_bugfix_addendum_two_sided": {
+    "P1b": {
+      "verdict_two_sided": "REFUTED",
+      "z17_ok": false,
+      "z17_kill": true,
+      "z17_pc_capture": 0.0,
+      "gam2_ok": false,
+      "gam2_kill": false
+    },
+    "P2b": {
+      "verdict_two_sided": "PARTIAL",
+      "ok_2d": false,
+      "kill_2d": false
+    },
+    "P5b": {
+      "verdict_two_sided": "REFUTED",
+      "clean_ok": false,
+      "clean_kill": true,
+      "nuis_ok": false,
+      "nuis_kill": true,
+      "nuis_gap_vs_b1_k2": -0.033775001764297485,
+      "nuis_p2_vs_b1_k2": 0.00390625,
+      "nuis_pc2_capture": 0.08405972471893504,
+      "nuis_extra_ok": false
+    }
+  }
+}
