@@ -1,0 +1,152 @@
+{
+  "sprint": "Concept_Instantiation_Theory_Stage2_I_to_E",
+  "statistical_standard": "N=10 independent seeds/cell; strict two-sided p_two_sided < 0.05 everywhere; zero one-sided conditionals; zero AUROC flipping; zero NaN/Inf.",
+  "summary_counts": {
+    "total_predictions": 6,
+    "corroborated_strict": 0,
+    "partial_zero_kill": 6,
+    "refuted_kill_triggered": 0,
+    "any_kill_triggered": false
+  },
+  "global_invariants": {
+    "global_max_norm_rel_err": 8.368595845034117e-09,
+    "norm_match_tol_1e_6_pass": true,
+    "small_matrix_rmt_loaded_any": false,
+    "all_json_finite_allow_nan_false": true
+  },
+  "predictions": {
+    "P1": {
+      "file": "p1_window.json",
+      "sha256": "d9ba75c1201679221ad2b07653cf4c9d5137d980df6352d7b024b2b929943642",
+      "bytes": 140416,
+      "experiment": "P1_Effective_Instantiation_Window",
+      "n_seeds": 10,
+      "elapsed_sec": 2066.2650351524353,
+      "device": "cuda",
+      "max_norm_rel_err": 0.0,
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "checks": {
+        "c_1a_win": true,
+        "c_1a_shortcut": false,
+        "c_1a_overwd": true,
+        "c_1a_leap4": true,
+        "c_1a_lazy_d256": true,
+        "c_1b_anti_shortcut_gate": true,
+        "c_1c_z17_bifurcation": true
+      },
+      "small_matrix_rmt_loaded": false
+    },
+    "P2": {
+      "file": "p2_onebit_quotient.json",
+      "sha256": "8b687491264e100894b7100f0d9bf7cf3d0faa87192f0b88173114e7a508b6e2",
+      "bytes": 548249,
+      "experiment": "P2_OneBit_Scale_Quotient",
+      "n_seeds": 10,
+      "elapsed_sec": 2213.9742646217346,
+      "device": "cuda",
+      "max_norm_rel_err": 0.0,
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "checks": {
+        "c_2a_r1_vs_mse": true,
+        "c_2b_linear_amp": true,
+        "c_2b_compressed_nuisLeak": true,
+        "c_2c_radial_impossibility": false,
+        "c_2c_shift_asym_collapse": false
+      },
+      "small_matrix_rmt_loaded": false
+    },
+    "P3": {
+      "file": "p3_onebit_curriculum.json",
+      "sha256": "322eea58c0afb0a39ede66756fa236cc1a4208f155da7afe75e2271bd290bc99",
+      "bytes": 72350,
+      "experiment": "P3_OneBit_Concept_Anchor_Curriculum",
+      "n_seeds": 10,
+      "elapsed_sec": 2207.719886302948,
+      "device": "cuda",
+      "max_norm_rel_err": 0.0,
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "checks": {
+        "c_3a_leap4": true,
+        "c_3b_z23_corrupt": true,
+        "c_3c_ou_sequence": false
+      },
+      "small_matrix_rmt_loaded": false
+    },
+    "P4": {
+      "file": "p4_reinst_geometry.json",
+      "sha256": "5662cac4e66b5f2bd0062dc23503e5f8264b4bfbd3f4d4602ba619a50873388d",
+      "bytes": 141382,
+      "experiment": "P4_ReInstantiability_Geometry_And_Synergy_Conflict",
+      "n_seeds": 10,
+      "elapsed_sec": 496.6533377170563,
+      "device": "cuda",
+      "max_norm_rel_err": 5.49260825187855e-09,
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "checks": {
+        "c_4a_etf_invariants": true,
+        "c_4a_etf_beats_pathologies": false,
+        "c_4a_etf_ft_speed": false,
+        "c_4b_within_synergy": false,
+        "c_4b_cross_conflict": true
+      },
+      "small_matrix_rmt_loaded": false
+    },
+    "P5": {
+      "file": "p5_multigen_loop.json",
+      "sha256": "977fc4243cef66b778906fd757e278927e064c00c17940bb17594c20024e847c",
+      "bytes": 414123,
+      "experiment": "P5_MultiGen_Closed_Loop",
+      "n_seeds": 10,
+      "elapsed_sec": 2026.9457442760468,
+      "device": "cuda",
+      "max_norm_rel_err": 6.523350588867858e-09,
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "checks": {
+        "c_5a_standard_healthy": false,
+        "c_5b_scarce_accumulation": true,
+        "c_5c_corrupted_self_heal": true
+      },
+      "small_matrix_rmt_loaded": false
+    },
+    "P6": {
+      "file": "p6_reversibility.json",
+      "sha256": "ecfd8dc890e2d55c8c3d118e5e629fb1d8befc5d16e1edf89094ab280ed4d924",
+      "bytes": 115306,
+      "experiment": "P6_Reversibility_And_Defect_Decomposition",
+      "n_seeds": 10,
+      "elapsed_sec": 580.1746253967285,
+      "device": "cuda",
+      "max_norm_rel_err": 8.368595845034117e-09,
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "checks": {
+        "c_6a_end_to_end": false,
+        "c_6b_decoupled_spearman": true,
+        "c_6c_z17_fourier_basins": false
+      },
+      "small_matrix_rmt_loaded": false
+    }
+  },
+  "ci_operators_bugs_flagged_readonly": [
+    "ci_operators.make_disjoint_splits(n_tr, n_few=0, n_va, d_in) raises ValueError in _row_keys line 146 on 0-row arrays; worked around in run_p4_reinst_geometry.py by passing n_few=1 and discarding the 1-row split.",
+    "ci_operators.compute_round_trip_defect(..., U_hat=np.zeros((0, d_in))) routes 0-row cone_basis to compute_cone_metrics (r==0 branch line 1344), returning delta_cone=1.0 instead of exact 2-1/r=1.75, and delta_sub=||0-P0||_F/sqrt(r)=1.0 instead of sqrt(2)=1.4142."
+  ],
+  "honest_methodological_notes": [
+    "P1 Shortcut_99.5 under matched AdamW (lr=3e-3, wd=2e-2) reached tr=1.000, va=0.560, ov=0.455, FR=0.682 (Win - SC = +0.530 ov, +17.3% FR, p2=0.00195), passing the non-kill +0.40 ov margin while missing the strict ov<=0.25 and +20% FR check.",
+    "P1 ResMLP_OverWD_AdamW_wd15 resisted trivial-zero collapse (va=0.801, ov=0.870, ||W1||=0.182), empirically confirming Thm 1a architecture-aware scope (Pre-RMSNorm degree-0 scale invariance).",
+    "P2 Shift_c1.5 gave 1bit - rank_norm = -0.1274 ov (p2=0.00195); AsymBias_0.5 gave -0.0918 ov (p2=0.00391, 0.0082 shy of -0.10). R3_Radial pure_core_rmsnorm=0.5043, sign_pos_rad=0.5037, pure_core_unnorm=0.9578, huber_centered=0.8271 (+0.3227, p2=0.00195 vs rmsnorm; shy of >=0.88).",
+    "P4 ETF vs HeavyTail (skew_ratio=20.0, k2=3.046) gave +0.0330 FR (p2=0.00195, shy of +0.04) and 1.96x FT speedup (p2=0.00195); ETF vs Proj_Aniso steps75 p2=0.156 (SGD75 ETF vs Proj_Iso p2=0.0039, 1.76x); d16 within-concept FR K4 vs K1 +0.0336 (p2=0.131, while ov +0.128 p2=0.0039 and d32 ov +0.223 p2=0.00195).",
+    "P5 PureSelfBreed (init_w1=None) decayed -11.5% FR at n_sb=4000 (0.944->0.829, p2=0.00195, passing non-kill -10% bound) and collapsed catastrophically at n_sb=600 (0.995/0.935 -> 0.137/0.562), matching sigma_drift^2 = Theta((d-r)/n_sb). In Corrupted_g0_SelfHeal, PureSelfBreed teacher_sb g=0 was trained on ground-truth b_src_tr (n=4000), so its g=3/g=6 values reflect g=0 supervised fit followed by self-breeding; cell 5c evaluates Anchored_ProjMean_ETF self-healing.",
+    "P5 Standard_n4000 saturated Fresh_SingleGen_M3 (0.988/0.919 vs ETF 0.992/0.927, +0.0087 FR p2=0.0195); ScarceData_n600 demonstrated massive multi-gen accumulation (+0.4356 ov, +18.97% FR, p2=0.00195).",
+    "P6(6a) Window_ProjMean_ETF gave d_sub=0.163, d_cone=0.000, d_func=0.043 (beating SVD_Raw d_func=0.355 by -0.312 p2=0.00195, well below kill d_func>0.08; narrowly above strict 0.15/0.03).",
+    "P6(6c) arbitrary same-task (a+b mod 17) pairs vs permuted-group pairs (G9>=0.85: 6/10 vs 8/10) yielded z_ov=+0.41 vs z_dj=+0.04, exact_signed_auroc=0.3333 (p2=0.429) because independent Z_17 seeds choose different sparse DFT frequency subsets (no sign flip applied).",
+    "P3(3a) Leap-4: 1Bit_Aligned beat Scratch/Corrupt_MSE/Corrupt_Huber/WrongBasin (all p2=0.00195; ovW=0.997 vs cHub 0.712, cMSE 0.459). Clean_MSE_Seed converged faster on clean data (st75=235.0 vs 355.0, p2=0.0156).",
+    "P3(3b) Z_23 f=0.45: 1Bit_Cyclic_Corrupt (0.437) beat Scratch_wd1.0 (0.265), cMSE (0.045), cHub (0.043), RandomLookup (0.070), WrongOp_Mult (0.175) on 10/10 seeds (all p2=0.00195) and matched Continuous_SinCos_Clean (0.366, p2=0.25). IMPORTANT: WD_Only (wd=2.0) reached va_end=0.719 (1Bit - WD_Only = -0.282, p2=0.00391), proving higher WD alone dominates low-data grokking when available.",
+    "P3(3c) OU Sequence: 1Bit_BothAxes hit ov=0.733 (>=0.70, p2=0.00195 vs Scratch & MSE_Corrupt). 1Bit_Axis0 crushed Huber_Corrupt on conv0_R2 (+0.285 vs +0.158, +0.127, p2=0.00195) and ov_U0 (0.462 vs 0.307, p2=0.00195, ratio 1.503x \u2014 shy of 2.0x), and showed negative transfer (Nuisance_1Bit < Scratch: -0.213 vT0, p2=0.00195). Axis0 vs clip-stabilized MSE_Corrupt vT0 was +0.031 (p2=0.0645; conv0 +0.178 p2=0.00195)."
+  ]
+}

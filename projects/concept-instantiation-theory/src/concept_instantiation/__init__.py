@@ -1,0 +1,105 @@
+"""Concept Instantiation & Reversible Closed-Loop Theory (I <-> E).
+
+Standalone v0.1.0 package with zero ``small_matrix_rmt`` and zero
+``concept_extraction`` runtime dependency.
+"""
+
+from ._ce_compat import (
+    ProjectedTrunkMLP,
+    SmallMLP,
+    SmallResMLP,
+    SmallTransformer,
+    compile_etf_core,
+    compile_proj_core,
+    empirical_joint_bayes,
+    exact_signed_auroc,
+    full_tensor_norm_match,
+    grassmann_proj_mean,
+    grassmann_spec_gram,
+    participation_ratio,
+    spectral_kappa2,
+    stratified_permutation_spearman,
+    svd_naive_avg_raw,
+    zero_diag_off_gram_overlap,
+)
+from .operators import (
+    GEOMETRY_MODES,
+    PRIMITIVE1_REGIMES,
+    ZP_AUX_MODES,
+    adaptive_mad_delta,
+    assert_finite_json,
+    build_geometry_core,
+    build_zp_aux_targets,
+    compute_cone_metrics,
+    compute_round_trip_defect,
+    exact_kalman_filter_ou,
+    generate_ou_sequence_dataset,
+    generate_primitive1_dataset,
+    generate_zp_split,
+    helmert_simplex_embedding,
+    huber_loss,
+    log_sign_transform,
+    make_disjoint_splits,
+    mann_whitney_two_sided,
+    paired_wilcoxon_two_sided,
+    rank_norm_transform,
+    sample_orthonormal_basis,
+    seed_stratified_perm_spearman,
+    sha256_file,
+    subspace_overlap_u0,
+    to_json_safe,
+    trimmed_mse_loss,
+)
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "__version__",
+    # Constants
+    "PRIMITIVE1_REGIMES",
+    "ZP_AUX_MODES",
+    "GEOMETRY_MODES",
+    # Primitives I-III & zero-leakage transforms
+    "make_disjoint_splits",
+    "helmert_simplex_embedding",
+    "sample_orthonormal_basis",
+    "generate_primitive1_dataset",
+    "rank_norm_transform",
+    "adaptive_mad_delta",
+    "log_sign_transform",
+    "trimmed_mse_loss",
+    "huber_loss",
+    "generate_zp_split",
+    "build_zp_aux_targets",
+    "generate_ou_sequence_dataset",
+    "exact_kalman_filter_ou",
+    # Geometry cores & reversibility defect metrics
+    "build_geometry_core",
+    "compute_cone_metrics",
+    "compute_round_trip_defect",
+    "subspace_overlap_u0",
+    # Two-sided non-parametric stats & provenance
+    "paired_wilcoxon_two_sided",
+    "mann_whitney_two_sided",
+    "seed_stratified_perm_spearman",
+    "sha256_file",
+    "assert_finite_json",
+    "to_json_safe",
+    # Bundled MIT-licensed model & extraction helpers (zero concept_extraction / small_matrix_rmt dep)
+    "SmallMLP",
+    "SmallResMLP",
+    "SmallTransformer",
+    "ProjectedTrunkMLP",
+    "grassmann_proj_mean",
+    "grassmann_spec_gram",
+    "compile_etf_core",
+    "compile_proj_core",
+    "svd_naive_avg_raw",
+    "full_tensor_norm_match",
+    "zero_diag_off_gram_overlap",
+    "exact_signed_auroc",
+    "stratified_permutation_spearman",
+    "empirical_joint_bayes",
+    "participation_ratio",
+    "spectral_kappa2",
+]
