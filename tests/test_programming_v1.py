@@ -310,9 +310,9 @@ class TestVJPUpgradeAndBackwardCompatibility(unittest.TestCase):
         self.assertLess(float(np.mean(ed_r)), 0.05)
 
     def test_v1_subpackages_and_backcompat_shims(self) -> None:
-        self.assertEqual(smr.__version__, "1.0.0")
-        self.assertEqual(ce_shim.__version__, "1.0.0")
-        self.assertEqual(ci_shim.__version__, "1.0.0")
+        self.assertEqual(smr.__version__, "1.1.0")
+        self.assertEqual(ce_shim.__version__, "1.1.0")
+        self.assertEqual(ci_shim.__version__, "1.1.0")
         # Zero _compat / _ce_compat duplication
         self.assertNotIn("concept_extraction._compat", sys.modules)
         self.assertNotIn("concept_instantiation._ce_compat", sys.modules)

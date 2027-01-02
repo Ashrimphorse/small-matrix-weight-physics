@@ -1,0 +1,196 @@
+{
+  "release": "v1.1.0",
+  "scope": "v1.1.0_lightweight_prototype_verification_N5",
+  "n_seeds": 5,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "small_matrix_rmt_version": "1.1.0",
+  "gpu_name": "NVIDIA GeForce RTX 4080",
+  "total_elapsed_sec": 443.12020409997785,
+  "verdict_counts": {
+    "CORROBORATED": 3,
+    "PARTIAL": 2
+  },
+  "sha256_files": {
+    "exp_d1_u11_u5_dc_treadmill.json": "c2b02bcd6c1ff75c67227554b1c3710b49520055e18612a2b5753f5b30151860",
+    "exp_d2_u6_recurrent_crouzeix.json": "cadd15756bc769153ac14f5976e5cd6a90716c885f9dc34b7f6e57fab18174fa",
+    "exp_d3_u7_open_ecology.json": "693c5d07c3a0e06301ac477c015bb3d3cc76ef467b90961a9edb6b0058a6cb57",
+    "exp_d4_u8_fair_quota_distill.json": "e620d30c72ec687fa22818690c2149c96f07b297804b2819fa6d5e6532d687f5",
+    "exp_d5_diagnostics_runtime.json": "3f6fa7466ab1d14c328c7e1bb46ad01785d48993a93a64132bced6c7e8dd0e90"
+  },
+  "scorecard": [
+    {
+      "criterion": "D1",
+      "title": "Corollary U1.1 (Positive-Homogeneous Cone Obstruction) & Theorem U5 (ReLU-ETF DC Gradient Treadmill)",
+      "source_file": "results/v4_dynamical/exp_d1_u11_u5_dc_treadmill.json",
+      "sha256": "c2b02bcd6c1ff75c67227554b1c3710b49520055e18612a2b5753f5b30151860",
+      "verdict": "CORROBORATED",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 87.0113347999868,
+      "headline": {
+        "ceil_r4_d4": 0.5,
+        "ceil_r4_d32": 0.8915523540528151,
+        "d4_unbiased_acc": 0.5096,
+        "d4_biased_acc": 0.9791000000000001,
+        "d4_resmlp_acc": 0.9673,
+        "d32_unbiased_acc": 0.8309000000000001,
+        "d32_biased_acc": 0.9216000000000001,
+        "d32_resmlp_acc": 0.9156000000000001,
+        "d32_unbiased_xperp": 0.21866671741008759,
+        "d32_biased_xperp": 0.09920556545257568,
+        "det_fp32_mu_norm": 17.553706189522085,
+        "diff_bn_mu_norm": 1.4363231801778702,
+        "det_fp32_pr": 2.228402616747192,
+        "diff_bn_pr": 8.471063080415595,
+        "diff_ln_pr": 5.793788298310964,
+        "det_fp32_sig_r2": 0.8198131712491705,
+        "diff_bn_sig_r2": 0.9198975144793659,
+        "diff_bn_gdc0": 1.0761313090634772e-10,
+        "det_fp32_gdc0": 0.003162212623283267,
+        "bf16_cancel_at_128": 0.2278764219959344,
+        "bf16_cancel_at_512": 0.7375733567808337
+      }
+    },
+    {
+      "criterion": "D2",
+      "title": "Theorem U6 (Stateful Recurrent Causal Haar Null, Voiculescu Breakdown & Crouzeix Contraction)",
+      "source_file": "results/v4_dynamical/exp_d2_u6_recurrent_crouzeix.json",
+      "sha256": "cadd15756bc769153ac14f5976e5cd6a90716c885f9dc34b7f6e57fab18174fa",
+      "verdict": "CORROBORATED",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 255.68278139999893,
+      "headline": {
+        "causal_haar_fp_mean": 0.0,
+        "causal_haar_fp_per_seed": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "aniso_voiculescu_fp_mean": 23.4,
+        "aniso_haar_fp_mean": 0.0,
+        "aniso_discrepancy_haar_minus_free_mean": 0.21082126756787173,
+        "diag_covx_free_spikes_mean": 34.8,
+        "diag_covx_static_haar_rhat_mean": 43.4,
+        "trained_lin_r2_mean": -0.02596697749814516,
+        "trained_val_acc_mean": 0.8907333333333334,
+        "trained_k_star_per_seed": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "trained_z_mean_per_layer": [
+          8.944174907333878,
+          10.487537763176565,
+          8.98669425558331
+        ],
+        "cont_nn_alpha_W": 3.681892398735607,
+        "cont_nn_peak_gain": 1.1856329679416534e+17,
+        "disc_nn_op_norm": 2.040894442696353,
+        "disc_nn_peak_gain": 895142008978.0365
+      }
+    },
+    {
+      "criterion": "D3",
+      "title": "Theorem U7 (Open Multi-Gen Concept Ecology Stopping, Order-Sensitivity & Triple-Gate Admission)",
+      "source_file": "results/v4_dynamical/exp_d3_u7_open_ecology.json",
+      "sha256": "693c5d07c3a0e06301ac477c015bb3d3cc76ef467b90961a9edb6b0058a6cb57",
+      "verdict": "CORROBORATED",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 48.4944184999913,
+      "headline": {
+        "r_new_mean_by_gen": [
+          4.0,
+          2.0,
+          2.0,
+          0.0
+        ],
+        "ov_mean_g0_g2": [
+          0.9991967239099339,
+          0.99629890170308,
+          0.9948107741013477
+        ],
+        "ortho_max_g1_g2": [
+          2.421017882121514e-16,
+          2.4082456471062576e-16
+        ],
+        "d_wh_means": [
+          0.9967359673842378,
+          2.0496299986006825,
+          3.0684295128820773
+        ],
+        "ou_flip_means": [
+          0.101912,
+          0.18256799999999998,
+          0.246216
+        ],
+        "borell_lb": 0.10108262410425992,
+        "admitted_counts": {
+          "Core_A_Robust": 5,
+          "Core_B_Conflicting": 0,
+          "Core_C_BrittleHF": 0
+        }
+      }
+    },
+    {
+      "criterion": "D4",
+      "title": "Theorem U8 (Minimax Water-Filling Quotas, Zero-Leakage ETF Lock, P_perp Feedback & Single-Trunk Distillation)",
+      "source_file": "results/v4_dynamical/exp_d4_u8_fair_quota_distill.json",
+      "sha256": "e620d30c72ec687fa22818690c2149c96f07b297804b2819fa6d5e6532d687f5",
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 31.848965099998168,
+      "headline": {
+        "seq_gs_min_cap_mean": 6.39084801991728e-32,
+        "wf_min_cap_mean": 0.9828031920872204,
+        "frozen_core_leak_max": 2.4426514746626682e-08,
+        "frozen_d_cone_max": 5.551115123125783e-17,
+        "frozen_acc_mean": 0.9305333333333333,
+        "unfrozen_core_leak_mean": 0.36297073193046625,
+        "unfrozen_d_cone_mean": 0.06736594192007343,
+        "fb_ortho_max": 1.9659259838451338e-16,
+        "fb_ov_mean": 0.9950846965833444,
+        "distill_r2_mean": 0.9696760484756972,
+        "round_trip_ov_u0_mean": 0.8807189502537976,
+        "round_trip_delta_sub_mean": 0.4478838422460122,
+        "round_trip_delta_cone_mean": 0.004908827730680576,
+        "round_trip_delta_func_mean": 0.030323951524302895,
+        "round_trip_composite_c025_mean": 0.4491110491786823,
+        "fp64_stream_max": 0.0
+      }
+    },
+    {
+      "criterion": "D5",
+      "title": "Diagnostics & Runtime Tooling (Per-Head VJP, TrainingHealthProbe, Chunked Scratchpad & Zero-SciPy Parity)",
+      "source_file": "results/v4_dynamical/exp_d5_diagnostics_runtime.json",
+      "sha256": "3f6fa7466ab1d14c328c7e1bb46ad01785d48993a93a64132bced6c7e8dd0e90",
+      "verdict": "PARTIAL",
+      "kill_triggered": false,
+      "kill_reasons": [],
+      "elapsed_sec": 20.08270430000266,
+      "headline": {
+        "pooled_fnl_mean": 0.010078582653672074,
+        "head1_fnl_mean": 1.0,
+        "head1_dwh_mean": 2.0139886369131874,
+        "health_probe_tpr": 1.0,
+        "health_probe_fpr": 0.0,
+        "chunk_vram_savings_pct_mean": 44.50303495632271,
+        "chunk_max_diff_max": 2.384185791015625e-06,
+        "runtime_scipy_max_err": 5.329070518200751e-15,
+        "fp64_recurrent_stream_max": 3.3306690738754696e-16
+      }
+    }
+  ]
+}

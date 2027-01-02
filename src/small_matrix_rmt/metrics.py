@@ -26,6 +26,7 @@ import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
+from scipy.linalg import expm
 from scipy.special import ndtr
 import torch
 import torch.nn as nn
@@ -328,6 +329,8 @@ def compute_matrix_m1(W: ArrayLike) -> Dict[str, Any]:
     m, n = w_np.shape
     d = min(m, n)
     s = np.linalg.svd(w_np, compute_uv=False)
+    s_med = float(np.median(s)) if s.size > 0 else 0.0
+    s1_over_smed = float(s[0] / max(s_med, 1e-30)) if s.size > 0 else 0.0
     lam = s * s
     s1 = float(np.sum(lam))
     s2 = float(np.sum(lam * lam))
@@ -340,6 +343,9 @@ def compute_matrix_m1(W: ArrayLike) -> Dict[str, Any]:
             "PR": 0.0,
             "PR_ratio": 0.0,
             "kappa2_wishart_null": mu_w,
+            "sv": s.tolist(),
+            "s_med": s_med,
+            "s1_over_smed": s1_over_smed,
         }
     pr = (s1 * s1) / s2
     kappa2 = (d * s2) / (s1 * s1)
@@ -350,6 +356,9 @@ def compute_matrix_m1(W: ArrayLike) -> Dict[str, Any]:
         "PR": float(pr),
         "PR_ratio": float(pr / d),
         "kappa2_wishart_null": mu_w,
+        "sv": s.tolist(),
+        "s_med": s_med,
+        "s1_over_smed": s1_over_smed,
     }
 
 
@@ -3265,6 +3274,179 @@ def diagnose_model(
     return {k: _to_json_scalar(v) for k, v in flat.items()}
 
 
+def diagnose_recurrent_stability(
+    mat: ArrayLike,
+    mode: str = "continuous",
+    t_grid: Optional[Sequence[float]] = None,
+    max_steps: int = 64,
+) -> Dict[str, Any]:
+    """Theorem U6(c) non-normal Crouzeix-Palencia stability diagnostic in float64."""
+    m_mode = str(mode).lower()
+    if m_mode not in ("continuous", "discrete"):
+        raise ValueError(f"mode must be 'continuous' or 'discrete', got {mode!r}.")
+    a = _to_numpy_f64(mat)
+    if a.ndim != 2 or a.shape[0] != a.shape[1] or a.shape[0] == 0:
+        raise ValueError(f"mat must be a non-empty square 2D matrix, got {a.shape}.")
+    d = int(a.shape[0])
+    eigvals = np.linalg.eigvals(a)
+    henrici = float(
+        math.sqrt(max(0.0, float(np.sum(a * a)) - float(np.sum(np.abs(eigvals) ** 2))))
+    )
+
+    if m_mode == "continuous":
+        spec_abs = float(np.max(np.real(eigvals)))
+        sym = 0.5 * (a + a.T)
+        num_abs = float(np.max(np.linalg.eigvalsh(sym)))
+        eigen_stable = bool(spec_abs < 0.0)
+        contracting = bool(num_abs < 0.0)
+        if t_grid is None:
+            t_max = min(500.0, max(2.0, 5.0 / max(abs(spec_abs), 0.05)))
+            ts = np.unique(np.concatenate(([0.0], np.logspace(-3, math.log10(t_max), 64), np.linspace(0.0, t_max, 65))))
+            if spec_abs < -1e-12:
+                ts = np.unique(np.concatenate((ts, [1.0 / abs(spec_abs)])))
+        else:
+            ts = np.asarray(t_grid, dtype=np.float64).ravel()
+        peak_gain = 1.0
+        for t in ts:
+            if t < 0.0:
+                continue
+            with np.errstate(over="ignore", invalid="ignore"):
+                et = expm(float(t) * a)
+            if not np.all(np.isfinite(et)):
+                peak_gain = float("inf")
+                break
+            g = float(np.linalg.svd(et, compute_uv=False)[0])
+            if g > peak_gain:
+                peak_gain = g
+        return {
+            "mode": "continuous",
+            "dim": d,
+            "spectral_abscissa": spec_abs,
+            "spectral_radius": None,
+            "numerical_abscissa": num_abs,
+            "operator_norm": None,
+            "numerical_radius": None,
+            "eigen_stable": eigen_stable,
+            "crouzeix_contracting": contracting,
+            "non_normal_transient_risk": bool(eigen_stable and not contracting),
+            "henrici_departure": henrici,
+            "peak_transient_gain": float(peak_gain),
+        }
+
+    spec_rad = float(np.max(np.abs(eigvals)))
+    op_norm = float(np.linalg.svd(a, compute_uv=False)[0])
+    thetas = np.linspace(0.0, math.pi, 361)
+    num_rad = 0.0
+    a_c = a.astype(np.complex128)
+    for th in thetas:
+        h_th = 0.5 * (np.exp(1j * th) * a_c + np.exp(-1j * th) * a_c.T)
+        ev_max = float(np.max(np.linalg.eigvalsh(h_th)))
+        if ev_max > num_rad:
+            num_rad = ev_max
+    eigen_stable = bool(spec_rad < 1.0)
+    contracting = bool(op_norm < 1.0)
+    p_mat = np.eye(d, dtype=np.float64)
+    peak_gain = 1.0
+    for _ in range(max(1, int(max_steps))):
+        with np.errstate(over="ignore", invalid="ignore"):
+            p_mat = p_mat @ a
+        if not np.all(np.isfinite(p_mat)):
+            peak_gain = float("inf")
+            break
+        g = float(np.linalg.svd(p_mat, compute_uv=False)[0])
+        if g > peak_gain:
+            peak_gain = g
+    return {
+        "mode": "discrete",
+        "dim": d,
+        "spectral_abscissa": None,
+        "spectral_radius": spec_rad,
+        "numerical_abscissa": None,
+        "operator_norm": op_norm,
+        "numerical_radius": float(num_rad),
+        "eigen_stable": eigen_stable,
+        "crouzeix_contracting": contracting,
+        "non_normal_transient_risk": bool(eigen_stable and not contracting),
+        "henrici_departure": henrici,
+        "peak_transient_gain": float(peak_gain),
+    }
+
+
+class TrainingHealthProbe:
+    """Compact stateful observer detecting DC treadmill drift, PR collapse, dead ReLUs, and NaN/Inf."""
+
+    def __init__(
+        self,
+        mu_warn: float = 5.0,
+        pr_min: float = 2.0,
+        pr_drop_frac: float = 0.5,
+        dead_relu_warn: float = 0.5,
+    ) -> None:
+        self.mu_warn = float(mu_warn)
+        self.pr_min = float(pr_min)
+        self.pr_drop_frac = float(pr_drop_frac)
+        self.dead_relu_warn = float(dead_relu_warn)
+        self.history: List[Dict[str, Any]] = []
+        self._baseline_pr: Optional[float] = None
+
+    def update(
+        self,
+        step: int,
+        h_pre: ArrayLike,
+        loss: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        h = _to_numpy_f64(h_pre)
+        if h.ndim == 1:
+            h = h[None, :]
+        elif h.ndim > 2:
+            h = h.reshape(-1, h.shape[-1])
+        loss_f = None if loss is None else float(loss)
+        is_finite = bool(np.all(np.isfinite(h)) and (loss_f is None or math.isfinite(loss_f)))
+        alerts: List[str] = []
+        if not is_finite:
+            alerts.append("non_finite")
+            rec = {
+                "step": int(step),
+                "mu_norm": float("nan"),
+                "uncentered_pr": float("nan"),
+                "dead_relu_frac": float("nan"),
+                "is_finite": False,
+                "loss": loss_f,
+                "alerts": alerts,
+            }
+            self.history.append(rec)
+            return rec
+
+        mu_norm = float(np.linalg.norm(np.mean(h, axis=0)))
+        n_obs, dim = h.shape
+        gram = (h.T @ h) / float(n_obs) if n_obs >= dim else (h @ h.T) / float(n_obs)
+        lam = np.clip(np.linalg.eigvalsh(0.5 * (gram + gram.T)), 0.0, None)
+        s1, s2 = float(np.sum(lam)), float(np.sum(lam * lam))
+        uncentered_pr = float((s1 * s1) / s2) if s2 > 1e-30 else 0.0
+        dead_relu_frac = float(np.mean(np.all(h <= 0.0, axis=0)))
+        if self._baseline_pr is None:
+            self._baseline_pr = uncentered_pr
+        if mu_norm > self.mu_warn:
+            alerts.append("dc_drift")
+        if uncentered_pr < self.pr_min or (
+            self._baseline_pr > 0.0 and uncentered_pr < self.pr_drop_frac * self._baseline_pr
+        ):
+            alerts.append("pr_collapse")
+        if dead_relu_frac > self.dead_relu_warn:
+            alerts.append("dead_relu_spike")
+        rec = {
+            "step": int(step),
+            "mu_norm": mu_norm,
+            "uncentered_pr": uncentered_pr,
+            "dead_relu_frac": dead_relu_frac,
+            "is_finite": True,
+            "loss": loss_f,
+            "alerts": alerts,
+        }
+        self.history.append(rec)
+        return rec
+
+
 __all__ = [
     "HOMOGENEOUS_ACTIVATIONS",
     "SMOOTH_ACTIVATIONS",
@@ -3292,4 +3474,6 @@ __all__ = [
     "diagnose_resmlp",
     "diagnose_transformer",
     "diagnose_model",
+    "diagnose_recurrent_stability",
+    "TrainingHealthProbe",
 ]

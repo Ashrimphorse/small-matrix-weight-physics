@@ -86,6 +86,9 @@ __all__ = [
     "angular_sector_1bit_target",
     "cyclic_parity_1bit_target",
     "select_onebit_quotient",
+    # v1.1.0: Theorems U5 & U8(c)
+    "CenteredETFBlock",
+    "extract_orthogonal_sensitivity",
 ]
 
 ArrayLike = Union[np.ndarray, torch.Tensor]
@@ -2074,3 +2077,237 @@ def cyclic_parity_1bit_target(
     angle_np = (2.0 * math.pi * float(k) / float(p)) * arr
     wave_np = np.sin(angle_np) if mode == "sin_sign" else np.cos(angle_np)
     return (wave_np > 0.0).astype(np.float64)
+
+
+# ---------------------------------------------------------------------------
+# v1.1.0: CenteredETFBlock (Thm U5 + Thm U8(c)) & Orthogonal P_perp Feedback
+# ---------------------------------------------------------------------------
+
+
+class CenteredETFBlock(nn.Module):
+    """Frozen/centered ReLU-ETF core with differentiable norm and parallel W_perp P_perp bypass."""
+
+    def __init__(
+        self,
+        U0: ArrayLike,
+        d_core: Optional[int] = None,
+        d_perp: int = 0,
+        center_relu: bool = True,
+        norm_mode: str = "diff_bn",
+        freeze_etf: bool = True,
+        use_etf_bias: bool = False,
+        target_norm: Optional[Union[float, str]] = "kaiming",
+        eps: float = 1e-5,
+        seed: int = 0,
+    ) -> None:
+        super().__init__()
+        nm = str(norm_mode).lower()
+        if nm not in {"diff_bn", "diff_ln", "detached_bn", "none"}:
+            raise ValueError(
+                f"Unsupported norm_mode {norm_mode!r}; expected diff_bn/diff_ln/detached_bn/none."
+            )
+        u_np = _orthonormalize_rows(U0)
+        if u_np.ndim != 2 or u_np.shape[0] < 1:
+            raise ValueError("U0 must be a non-empty 2D orthonormal basis (r0, d_in).")
+        r0, d_in = int(u_np.shape[0]), int(u_np.shape[1])
+        dc = int(2 * r0 if d_core is None else d_core)
+        dp = int(d_perp)
+        if dc < 1 or dp < 0:
+            raise ValueError(f"Expected d_core >= 1 and d_perp >= 0, got {dc}, {dp}.")
+
+        self.r0 = r0
+        self.d_in = d_in
+        self.d_core = dc
+        self.d_perp = dp
+        self.center_relu = bool(center_relu)
+        self.norm_mode = nm
+        self.freeze_etf = bool(freeze_etf)
+        self.use_etf_bias = bool(use_etf_bias)
+        self.eps = float(eps)
+
+        w_etf = _ext.compile_etf_core(u_np, d_out=dc, seed=seed, target_norm=target_norm)
+        p_perp = np.eye(d_in, dtype=np.float64) - u_np.T @ u_np
+        p_perp = 0.5 * (p_perp + p_perp.T)
+        mu_relu = np.linalg.norm(w_etf, axis=1) / math.sqrt(2.0 * math.pi)
+
+        self.register_buffer("u0", torch.tensor(u_np, dtype=torch.float32))
+        self.register_buffer("p_perp", torch.tensor(p_perp, dtype=torch.float32))
+        self.register_buffer("mu_relu", torch.tensor(mu_relu, dtype=torch.float32))
+
+        self.etf_proj = nn.Linear(d_in, dc, bias=self.use_etf_bias)
+        with torch.no_grad():
+            self.etf_proj.weight.copy_(torch.tensor(w_etf, dtype=torch.float32))
+            if self.etf_proj.bias is not None:
+                self.etf_proj.bias.zero_()
+        if self.freeze_etf:
+            for p in self.etf_proj.parameters():
+                p.requires_grad_(False)
+
+        if nm == "diff_bn":
+            self.norm: nn.Module = nn.BatchNorm1d(dc, eps=self.eps, affine=False)
+        elif nm == "diff_ln":
+            self.norm = nn.LayerNorm(dc, eps=self.eps, elementwise_affine=False)
+        elif nm == "detached_bn":
+            self.norm = nn.BatchNorm1d(dc, eps=self.eps, affine=False)
+        else:
+            self.norm = nn.Identity()
+
+        self.perp_linear: Optional[nn.Linear] = (
+            nn.Linear(d_in, dp, bias=True) if dp > 0 else None
+        )
+
+    def _apply_norm(self, h: torch.Tensor) -> torch.Tensor:
+        if self.norm_mode == "none":
+            return h
+        if self.norm_mode == "diff_ln":
+            return self.norm(h)
+        if self.norm_mode == "diff_bn":
+            if h.ndim == 2:
+                return self.norm(h)
+            flat = h.reshape(-1, self.d_core)
+            return self.norm(flat).reshape(h.shape)
+        # detached_bn: forward-identical batch stats, gradient-detached (Thm U5(2) ablation)
+        bn = self.norm
+        assert isinstance(bn, nn.BatchNorm1d)
+        flat = h.reshape(-1, self.d_core)
+        if self.training and flat.shape[0] > 1:
+            mu = flat.detach().mean(dim=0)
+            var = flat.detach().var(dim=0, unbiased=False)
+            with torch.no_grad():
+                m = bn.momentum if bn.momentum is not None else 0.1
+                bn.running_mean.mul_(1.0 - m).add_(m * mu)
+                bn.running_var.mul_(1.0 - m).add_(m * var)
+        else:
+            mu = bn.running_mean.detach()
+            var = bn.running_var.detach()
+        return ((flat - mu) / torch.sqrt(var + self.eps)).reshape(h.shape)
+
+    def forward_core_pre(self, x: torch.Tensor) -> torch.Tensor:
+        h = F.relu(self.etf_proj(x))
+        if self.center_relu:
+            h = h - self.mu_relu.to(device=h.device, dtype=h.dtype)
+        return h
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h_core = self._apply_norm(self.forward_core_pre(x))
+        if self.perp_linear is None:
+            return h_core
+        x_perp = F.linear(x, self.p_perp.to(device=x.device, dtype=x.dtype))
+        h_perp = F.relu(self.perp_linear(x_perp))
+        return torch.cat([h_core, h_perp], dim=-1)
+
+    def effective_perp_weight(self) -> torch.Tensor:
+        if self.perp_linear is None:
+            return self.p_perp.new_zeros((0, self.d_in))
+        return self.perp_linear.weight @ self.p_perp.to(
+            device=self.perp_linear.weight.device, dtype=self.perp_linear.weight.dtype
+        )
+
+    @torch.no_grad()
+    def recalibrate_two_pass(self, batches: Sequence[torch.Tensor]) -> Dict[str, float]:
+        if self.norm_mode not in ("diff_bn", "detached_bn"):
+            return {"running_mean_norm": 0.0, "running_var_mean": 1.0}
+        bn = self.norm
+        assert isinstance(bn, nn.BatchNorm1d)
+        was_training = self.training
+        self.eval()
+        dev = bn.running_mean.device
+        target_dt = self.etf_proj.weight.dtype
+        # Pass 1: exact cumulative mean
+        n_tot = 0
+        sum_h = torch.zeros(self.d_core, dtype=torch.float64, device=dev)
+        for xb in batches:
+            h = self.forward_core_pre(xb.to(device=dev, dtype=target_dt)).reshape(-1, self.d_core).double()
+            sum_h += h.sum(dim=0)
+            n_tot += int(h.shape[0])
+        if n_tot == 0:
+            raise ValueError("recalibrate_two_pass requires at least one non-empty batch.")
+        mu = sum_h / float(n_tot)
+        # Pass 2: exact centered variance
+        sum_sq = torch.zeros(self.d_core, dtype=torch.float64, device=dev)
+        for xb in batches:
+            h = self.forward_core_pre(xb.to(device=dev, dtype=target_dt)).reshape(-1, self.d_core).double()
+            sum_sq += ((h - mu) ** 2).sum(dim=0)
+        var = sum_sq / float(n_tot)
+        bn.running_mean.copy_(mu.to(dtype=bn.running_mean.dtype))
+        bn.running_var.copy_(var.to(dtype=bn.running_var.dtype))
+        if was_training:
+            self.train()
+        return {
+            "running_mean_norm": float(torch.linalg.norm(mu).item()),
+            "running_var_mean": float(var.mean().item()),
+        }
+
+    def split_optimizer_param_groups(
+        self, wd_base: float = 0.0, wd_perp: float = 0.015
+    ) -> List[Dict[str, Any]]:
+        base_decay, perp_decay, no_decay = [], [], []
+        for name, param in self.named_parameters():
+            if not param.requires_grad:
+                continue
+            if name.endswith("bias") or param.ndim <= 1:
+                no_decay.append(param)
+            elif name.startswith("perp_linear."):
+                perp_decay.append(param)
+            else:
+                base_decay.append(param)
+        groups: List[Dict[str, Any]] = []
+        if base_decay:
+            groups.append({"params": base_decay, "weight_decay": float(wd_base)})
+        if perp_decay:
+            groups.append({"params": perp_decay, "weight_decay": float(wd_perp)})
+        if no_decay:
+            groups.append({"params": no_decay, "weight_decay": 0.0})
+        return groups
+
+
+def extract_orthogonal_sensitivity(
+    model: nn.Module,
+    X: ArrayLike,
+    U0: ArrayLike,
+    k: int,
+    target_fn: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """Extract top-k right singular vectors of ``(nabla_x L(X)) P_perp`` strictly orthogonal to U0."""
+    u0_orth = _orthonormalize_rows(U0)
+    d_in = int(u0_orth.shape[1])
+    k_use = max(0, min(int(k), max(0, d_in - u0_orth.shape[0])))
+    if k_use == 0:
+        return {"U_fb": np.zeros((0, d_in), dtype=np.float64), "sv": [], "ortho_leak_fro": 0.0}
+    p_perp = np.eye(d_in, dtype=np.float64) - u0_orth.T @ u0_orth
+    p_perp = 0.5 * (p_perp + p_perp.T)
+
+    ref_p = next(model.parameters(), None)
+    dev = ref_p.device if ref_p is not None else torch.device("cpu")
+    dt = ref_p.dtype if ref_p is not None else torch.float64
+    x_t = torch.tensor(_to_f64_np(X), device=dev, dtype=dt, requires_grad=True)
+    was_training = model.training
+    model.eval()
+    try:
+        out = model(x_t)
+        loss = target_fn(out) if callable(target_fn) else 0.5 * (out * out).sum()
+        grad_x = torch.autograd.grad(loss, x_t, create_graph=False)[0]
+    finally:
+        if was_training:
+            model.train()
+
+    g_np = grad_x.detach().double().cpu().numpy().reshape(-1, d_in)
+    _, su, vtu = np.linalg.svd(u0_orth, full_matrices=True)
+    rank_u = int(np.sum(su > 1e-10 * max(float(su[0]), 1.0))) if su.size > 0 else 0
+    q_perp = vtu[rank_u:]  # explicit orthonormal basis for ker(U0)
+    if q_perp.shape[0] == 0:
+        return {"U_fb": np.zeros((0, d_in), dtype=np.float64), "sv": [], "ortho_leak_fro": 0.0}
+    g_sub = g_np @ q_perp.T
+    _, s, vt_sub = np.linalg.svd(g_sub, full_matrices=False)
+    s_thresh = 1e-12 * max(float(s[0]), 1.0) if s.size > 0 else 1.0
+    n_active = int(np.sum(s > s_thresh))
+    n_keep = min(k_use, n_active)
+    if n_keep == 0:
+        return {"U_fb": np.zeros((0, d_in), dtype=np.float64), "sv": [], "ortho_leak_fro": 0.0}
+    u_fb = vt_sub[:n_keep] @ q_perp
+    for i in range(u_fb.shape[0]):
+        nz = np.flatnonzero(np.abs(u_fb[i]) > 1e-12)
+        if nz.size > 0 and u_fb[i, nz[0]] < 0.0:
+            u_fb[i] = -u_fb[i]
+    ortho_leak = float(np.linalg.norm(u_fb @ u0_orth.T, "fro"))
+    return {"U_fb": u_fb, "sv": [float(v) for v in s[:n_keep]], "ortho_leak_fro": ortho_leak}

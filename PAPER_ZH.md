@@ -1,13 +1,13 @@
 # 统一概念权重物理学：规范商概念动力学、对称中心匹配的 1-bit 种子、残差草稿本代数与概念级权重空间编程
 
-> **软件包与发行版本：** `small-matrix-weight-physics`（**`small_matrix_rmt v1.0.0`**，MIT 协议；零重复薄垫片 `concept_extraction` 与 `concept_instantiation`；默认安全 `weights_only=True` CLI）
-> **配套文档：** [英文专著 (`PAPER.md`)](PAPER.md) · [仓库主页 (`README.md`)](README.md) · [统一 45 项证伪与溯源总账 (`AUDIT_LOG.md`)](AUDIT_LOG.md) · [不可变历史归档 (`archive/README.md`)](archive/README.md)
+> **软件包与发行版本：** `small-matrix-weight-physics`（**`small_matrix_rmt v1.1.0`**，MIT 协议；含零依赖 `runtime` 在内的 5 个子包 + PEP 562 延迟加载；零重复薄垫片 `concept_extraction` 与 `concept_instantiation`；默认安全 `weights_only=True` CLI）
+> **配套文档：** [英文专著 (`PAPER.md`)](PAPER.md) · [仓库主页 (`README.md`)](README.md) · [统一 50 项证伪与溯源总账 (`AUDIT_LOG.md`)](AUDIT_LOG.md) · [不可变历史归档 (`archive/README.md`)](archive/README.md)
 > **领域范围：** 100% 领域中立的数学深度学习物理学、代数群表示论、信息论与抽象潜变量动力学系统。
 
 > [!NOTE]
 > **署名与范围声明（Attribution / Scope）：** 本项目的核心猜想与结构设计由人类作者提出；数学证明、实验代码与审计日志在 AI 辅助下生成，并全部公开以供独立复现。作者无法独立逐行解释每一条证明步骤，欢迎读者通过本仓库提供的脚本与 [`AUDIT_LOG.md`](AUDIT_LOG.md) 自行检验。本仓库是对一次“AI 辅助：猜想 → 证明 → 实验 → 对抗审计”研究流程的公开记录，不代表经过传统同行评议的正确性背书。
 >
-> **认识论完整性承诺：** 全部 **41** 项历史判据（Part 1–3）的原始裁决均**逐字原样保留**，零事后阈值篡改、零符号翻转的 AUROC、零随机种子挑选；所有新增 `v1.0.0` 验证套件（`U1`–`U4`）的评估门控均在最终 $N = 10$ GPU 执行前写入代码（非外部时间戳登记），并依据严格双侧非参数检验（$p_2 < 0.05$）及 Holm–Bonferroni 多重检验校正进行评估。
+> **认识论完整性承诺：** 全部 **41** 项历史判据（Part 1–3）的原始裁决均**逐字原样保留**，零事后阈值篡改、零符号翻转的 AUROC、零随机种子挑选；所有 `v1.0.0` 验证套件（`U1`–`U4`，`results/v3_unified/`）的评估门控均在最终 $N = 10$ GPU 执行前写入代码（非外部时间戳登记），并依据严格双侧非参数检验（$p_2 < 0.05$）及 Holm–Bonferroni 多重检验校正进行评估，且保持 100% 不可变。发行版 **`v1.1.0`** 新增五套轻量级原型验证套件（`D1`–`D5`，$N = 5$ 种子/单元，于 `results/v4_dynamical/` 下透明标注为轻量级原型验证），其全部实证数值均排他性地取自仓库内 JSON 工件。
 
 ---
 
@@ -15,7 +15,7 @@
 
 小矩阵神经网络权重（$d = \min(m, n) \in [8, 128]$，算法上可扩展至 $d = 1024$）将高密度组合概念存储于低维子空间、多面体激活锥、双线性注意力/LoRA 回路及多深度非线性流形之中，彻底打破了经典宽矩阵随机矩阵理论（RMT）的前提假设。以重尾自正则化（**HTSR** [76]）和 **SETOL** [75] 为代表的单层经验谱诊断指标，在小矩阵区间因有限样本（finite-$N$）幂律估计偏差 [21, 55, 73]、叠加态谱平坦化效应 [33, 66, 108]、对函数重缩放对称性的敏感性 [61, 81, 101] 以及对跨层置换/正交旋转破坏的完全盲区 [7, 34] 而系统性失效。
 
-本专著将此前三条各自独立的研究脉络——**Part 1**（*状态空间、规范商、LoRA、动力学与可扩展性*，`small_matrix_rmt v0.2.0`）、**Part 2**（*事后无数据概念提取、可辨识性、多深度定位与 Welch 组合*，`concept_extraction v0.1.0`）与 **Part 3**（*前向实例化窗口、1-bit 尺度商种子、多代收缩与双向可逆性*，`concept_instantiation v0.1.0`）——统一为一套单一闭环的数学理论（**概念动力学与权重空间代数**，$\Theta/\mathcal{G}_{\text{arch}} \leftrightarrow \mathcal{I} \leftrightarrow \mathcal{E} \leftrightarrow \oplus_{\text{ETF}}$）与工程范式（**概念级权重空间编程**，`small_matrix_rmt v1.0.0`）。这一统一建立在四大支柱之上：
+本专著将此前三条各自独立的研究脉络——**Part 1**（*状态空间、规范商、LoRA、动力学与可扩展性*，`small_matrix_rmt v0.2.0`）、**Part 2**（*事后无数据概念提取、可辨识性、多深度定位与 Welch 组合*，`concept_extraction v0.1.0`）与 **Part 3**（*前向实例化窗口、1-bit 尺度商种子、多代收缩与双向可逆性*，`concept_instantiation v0.1.0`）——统一为一套单一闭环的数学理论（**概念动力学与权重空间代数**，$\Theta/\mathcal{G}_{\text{arch}} \leftrightarrow \mathcal{I} \leftrightarrow \mathcal{E} \leftrightarrow \oplus_{\text{ETF}}$）与极简工程范式（**概念级权重空间编程**，`small_matrix_rmt v1.1.0`）。这一统一建立在五大支柱之上：
 
 1. **全部 41 项历史判据的三层认识论分层：** 我们既不隐瞒证伪也不粉饰部分成立的结果，而是逐字原样保留全部 **41** 项历史判据裁决（`6 CORROBORATED`、`1 OUTCOME_A`、`18 PARTIAL`、`16 REFUTED`；`17/17` 份归档旧版 JSON 在 [`archive/README.md`](archive/README.md) 中通过 SHA-256 核验，另有 `12` 份原位 Part 1 JSON），并将其清晰分层为**第一层（Tier 1 — 严格结论）**、**第二层（Tier 2 — 实证规律与物理/不可能性边界律）**与**第三层（Tier 3 — 已淘汰/已替代的历史归档）**。
 2. **三项全新统一理论定理与一项方差缩减推论（完整自包含证明见附录 A.1–A.4）：**
@@ -25,7 +25,8 @@
    - **推论 U3.1（独立草图 Output-PCA Hutch++ Stiefel VJP）：** 保证每个投影二次迹型（而非非线性比值 `F_NL`/`D_WH`）的精确条件无偏性、总体高斯 Poincaré 下界 $\mathcal{D}_{\text{WH}}^{\text{pop}}(U_{\text{H++}} f_\theta) \ge 1$ 的确定性保持（除非对 $Z_{\text{eval}}$ 白化，否则存在 $O(M^{-1/2})$ 有限探针协方差抖动），并彻底消除前 $k_{\text{top}}$ 个输出特征模态的方差贡献（精确残差方差为 $\frac{2 d_\perp (d_\perp - k_{\text{res}})}{k_{\text{res}}(d_\perp - 1)(d_\perp + 2)}\|\widetilde{A}_\perp\|_F^2$）。
 3. **四套全新统一 GPU 套件（`U1`–`U4`，$N = 10$ 独立种子/单元，严格双侧 $p_2$ + Holm–Bonferroni，RTX 4080，`3,431.96 s`）：**
    全部四套套件均在最终 $N = 10$ 执行前将评估门控写入代码（非外部时间戳登记；`0` `NaN`/`Inf`、`0` AUROC 符号翻转，SHA-256 摘要存盘于 `results/v3_unified/`），取得 **`2 CORROBORATED, 1 PARTIAL, 1 REFUTED`**（**`U2` 与 `U3` `CORROBORATED`**；**`U1` `PARTIAL`**；**`U4` `REFUTED`**，使透明公开的 45 项总账扩展至 **`8 CORROBORATED, 1 OUTCOME_A, 19 PARTIAL, 17 REFUTED`** —— `8` 项 Tier 1、`34` 项 Tier 2、`3` 项 Tier 3）。具体而言：**`U1`** 通过全部 `5/5` 对称中心匹配对角子检查（`ov_U0 = 0.952–0.996`、`nuisLeak = 0.009–0.033`、$p_2 \le 0.00391$），含 4D 匹配的 `PhaseRot_SO2` 连续对照（MLP `0.1159/0.1026`，ResMLP `0.0931/0.1674`）及 `NoisyFace_10pct`（`sign_zero 0.9642/0.0365`），在 `PerSampleShift`（`median_sign 0.4514`）上确认全局平移边界，并揭示无偏置（`bias=False`）齐次 ReLU MLP 的洁净径向分离上限为 `0.7976`（对比 `Pre-RMSNorm ResMLP` 的 `0.9269`）；**`U2`**（`17/17` Holm $p_{\text{holm}} = 0.0332 < 0.05$）在洁净（`0.7127`）与活跃干扰（`0.7041`）双单元突破 Part 2 `P5b` 的 8 护城河 `DiamondMoat-D2` 壁垒并击败包括同口径 `M = 1`（`0.6722/0.6120`）在内的全部 6 个对照，同时验证了真实的 `G = 6` 多代重提取 + Procrustes 对齐（残差漂移 `0.1733` 对比 `1.4367`，第 0 代 `FR_res 0.7599` 对比 `0.4766`，$p_{\text{holm}} = 0.0332$）；**`U3`** 闭环 Part 1 `V8`（`Output-PCA K=32` `F_NL 0.70%–2.41%`，较预算匹配 `Haar-32` 取得 `1.87×–7.04×` 纯方法增益，`d = 1024` 耗时 `73.71 ms`，`6/6` CI 下界 $\ge 1.0$，并记录 `M_pop = 8192` 采样下界审计）与 Part 3 披露 #1–#2（`ETF = 0.9596`，非构造 4 点 $\rho_{\text{4pt}} = +0.9036$ 并列 $\rho_{\text{6pt}} = +0.9534$，匹配 `d_aux = 4` Leap-4 `0.8525`，Holm `13/14 < 0.05`）；而 **`U4`** 在源类专用 PCA Fashion-MNIST [110]（`ConceptProgram_Localized 0.8427` 击败 `MSE 0.7992/0.8025` 与 `Scratch 0.8234` 并实现 `100%` 对照拒绝，却与非退化错阈值 1-bit 对手 `0.8459/0.8467` 打平）和 Tiny-Shakespeare LoRA [48] `r = 16`（`GL(16) ≤ 3.77e-14`、`|Z_base|`/`C_LoRA` `AUROC = 1.0000`，但不交调优 `TaskArith λ* = 0.50` [`35.66`] 与 `NaiveAvg` [`35.67`] 重合并与 `TSV_ETF_Polar` [`34.92`, $p_2 = 0.375$] 打平）上确立了两条诚实的 Tier-2 真实数据证伪边界。
-4. **Part 4 形式化路线图（猜想 U4）：** 刻画迭代概念派生树（$A + B \to C \to D/E$）在三大宏观相区（相干涌现 $\to$ 受阻派生 $\to$ 普适性/强混沌）间的集体涌现可逆性边界，并提出三条可证伪的反过度嵌套稳定化准则。
+4. **将概念生态由猜想升级为理论（`v1.0.0` 猜想 U4 → `v1.1.0` 定理 U7）：** 为迭代概念派生树（$A + B \to C \to D/E$）在三大宏观相区（相干涌现 $\to$ 受阻派生 $\to$ 普适性/强混沌）间的集体涌现可逆性与停止律给出形式化表述与证明，并引入有限容量自然早停与三重门控（Triple-Gate）准入。
+5. **`v1.1.0` 动力学与生态学补完（两大统一原理、推论 U1.1、定理 U5–U8 与轻量级 $N = 5$ 验证套件 `D1`–`D5`）：** 沿动力学优化/序列轴与有限容量生态守恒律扩展 `v1.0.0` 的静态空间微积分：提出**推论 U1.1**（精确正齐次 Beta-$\chi^2$ 锥障碍，解释 `U1` 的 `0.7976` 径向上限）、**定理 U5**（ReLU-ETF 直流梯度跑步机、BF16 抵消悬崖与精确零直流可微归一化）、**定理 U6**（有状态 RNN/SSM 上的因果时间常数前置线性 Active-PR Haar 零分布、有限 $d$/自相关 Voiculescu $\lambda_+^{\text{free}}$ 失效与 Crouzeix–Palencia [123, 124] 非正规数值域收缩）、**定理 U7**（有限容量自然早停、衔接律 4 与 Ornstein–Uhlenbeck 噪声敏感性 [121, 122, 125, 126] 的阶数–敏感性单调律 $\mathcal{D}_{\text{WH}} \ge k$ 及三重门控准入）以及**定理 U8**（多家族尾部饥饿、极小极大注水公平配额的精确全局整数最优性、零泄漏冻结 ETF + $W_\perp P_\perp$ 补空间 + $P_\perp$ 敏感度反馈以及由零依赖 `small_matrix_rmt.runtime` FP64 引擎支撑的 $R^2$ 有界单主干蒸馏）。RTX 4080 顺序轻量级原型验证 `D1`–`D5`（$N = 5$ 种子/单元，`443.12 s`，`0` `KILL` 触发，`0` `NaN`/`Inf`，`results/v4_dynamical/`）取得 **`3 CORROBORATED (D1, D2, D3), 2 PARTIAL (D4, D5), 0 REFUTED`**，将合并后的 **50 项总账**推至 **`11 CORROBORATED, 1 OUTCOME_A, 21 PARTIAL, 17 REFUTED`**——完整保留 `v1.0.0` 不可变的 45 项三层统计（**`8` 项 Tier 1、`34` 项 Tier 2、`3` 项 Tier 3**），并新增独立的 **5 项 `v1.1.0` 轻量级原型（`N = 5`）验证层**。具体而言：**`D1`**（`13/13` 门控）将无偏置 ReLU 锁定于 `0.5096`（`d_in = 4`）与 `0.8309 < 0.8916`（`d_in = 32`），对比有偏置 `0.9791/0.9216`，确认 `diff_bn` 压制直流漂移（`||mu||_2 1.44` vs. `17.55`，`PR 8.47` vs. `2.23`，`5/5`），并揭示 `mu = 128 → 512` 处的 `22.8% → 73.8%` CUDA BF16 抵消悬崖；**`D2`**（`12/12` 门控）在未训练 RNN 上达成 `0/36`（`0/180`）因果 Haar FP、在同一组 `9` 个各向异性分解/种子上取得 `23.40` Voiculescu 对比 `0.00` 活跃子空间有限 $d$ Haar FP（`Δ_Haar-free = +0.2108`），将非线性 GRU 定位至 `k* = 3`（`5/5`），并以 `100%` TPR / `0%` FPR 捕获 `1.19×10^{17}` / `8.95×10^{11}` 非正规瞬态放大；**`D3`**（`10/10` 门控）验证 `Gen-0→3` 自然早停（`r_new = [4, 2, 2, 0]`，`5/5`）、严格阶数–敏感性递增（`D_WH 0.997 < 2.050 < 3.068`）与 `5/5` 三重门控分离；**`D4`**（`PARTIAL`，`13/15`，`0` `KILL`）将尾部家族捕获率自 `6.39×10^{-32}` 提升至 `0.9828`、以 `ov = 0.9951` 与 `ortho ≤ 1.97×10^{-16}` 恢复 $P_\perp$ 敏感度、以 `R^2 = 0.9697` 完成单主干蒸馏（`delta_func = 0.0303`，`ov_u0 = 0.8807`，`delta_cone = 0.0049`，`FP64 = 0.00`），同时诚实记录 FP32 缓冲区量化下界（`core_leak_f32` `2.33×10^{-8}` / 最大 `2.44×10^{-8}`；`intr_f32` `9.70×10^{-8}` / 最大 `1.11×10^{-7}`）；**`D5`**（`PARTIAL`，`9/11`，`0` `KILL`）解蔽二次 Head 1（`F_NL = 1.0000`，`D_WH = 2.0140`）、达成 `100%` TPR / `0%` FPR 健康探测、为分块草稿本节省 `44.50%` 显存（`rel_max_diff ≤ 2.72×10^{-7}`），并核验零 SciPy/零 Torch `runtime` 等价性（`≤ 5.33×10^{-15}`，3L FP64 循环流式 `≤ 3.33×10^{-16}`）及两项严格逐种子容差。
 
 ---
 
@@ -70,17 +71,17 @@
 
 ![图 1：闭环概念权重微积分、5 类架构规范不变性与配方匹配下的 D_WH 记忆器分离](figures/fig1_unified_closed_loop_and_gauge.png)
 
-### 1.2 与现有文献的定位对比（120 篇已核验参考文献）
+### 1.2 与现有文献的定位对比（127 篇已核验参考文献）
 
 本统一框架与七大既有研究前沿直接衔接，并具有清晰的边界区分：
 
-- **随机矩阵理论、自由概率与可扩展迹估计：** 将渐近自由乘积雅可比分析 [9, 18, 22, 23, 43, 106] 推广至精确的有限 $d$ 小矩阵零分布（$S_d$-QAP、Schur 引理 Haar-$O(d)$ 复合、Voiculescu 自由投影体边缘 $\lambda_\pm^{\text{free}}$ 及有限 $(m,n,r)$ LoRA Wishart 乘积均值比零分布），并借助勾股型 **Hutch++** [50, 77] 与独立草图 Output-PCA Stiefel VJP 扩展至 $d = 1024$。
+- **随机矩阵理论、自由概率、非正规算子稳定性与可扩展迹估计：** 将渐近自由乘积雅可比分析 [9, 18, 22, 23, 43, 106] 推广至精确的有限 $d$ 小矩阵零分布（$S_d$-QAP、Schur 引理 Haar-$O(d)$ 复合、Voiculescu 自由投影体边缘 $\lambda_\pm^{\text{free}}$、有限 $d$/自相关 Haar 校准及有限 $(m,n,r)$ LoRA Wishart 乘积均值比零分布），借助 **Crouzeix–Palencia** 谱集 [123, 124] 与伪谱 Kreiss 界 [127] 建立非正规数值域收缩判据，并借助勾股型 **Hutch++** [50, 77] 与独立草图 Output-PCA Stiefel VJP 扩展至 $d = 1024$。
 - **神经对称性商、RMSNorm 与 LoRA：** 锚定图拉普拉斯平衡化（定理 3a）统一了路径范数极小化 [80, 81] 与**等范数化（Equi-normalization）** [101]，并引入精确协变偏置缩放与零行活跃偏置折叠；Pre-RMSNorm [118] / Pre-LN 正交残差流规范与 **SliceGPT** 计算不变性 [11] 对接，并通过定理 3f 扩展至 **LoRA** 适配器 [48] 的精确 $GL(r)$ 商空间，覆盖真实视觉（**Fashion-MNIST** [110]、**CIFAR-10** [60]、**ViT** [30]）与字符级语言模型。
 - **模型融合、不变核心与参数分解：** 向量/掩码融合方法（**Task Arithmetic** [52]、**TIES** [112]、**DARE** [117]、**TALL-masks** [107]）及谱融合方法（**TSV-M** [39]、**KnOTS** [102]、**Iso-C/Iso-CTS** [74]、**Core Space** [82]、**Subspace-Boosting** [100]、**SVC** [64]、**ESM** [65]、**GS3R** [97]）均默认存在共享预训练锚点 $\theta_{\text{pre}}$ 并以多任务保持为目标，而非独立初始化下的正交干扰湮灭。基于对称性对齐的融合（**Git Re-Basin** [7]、**OTFusion** [99]）缺乏连续的概念内 $O(r)$ 不变性。近期独立初始化与参数分解工作——**`unisub`** [56]、**`ACE`** [95]（需要在同任务模型上采集真实激活数据与因果消融）、**`SPD`** [15]、**双线性 MLP（Bilinear MLPs）** [85]、**权重稀疏 Transformer** [38] 以及 **`SWD`** [113]——通常依赖真实数据、定制架构或仅覆盖单向提取（$\mathcal{E}$ 侧）。本框架在标准稠密网络上实现事后**零真实数据**操作，并真正闭合双向环路 $\mathcal{I} \leftrightarrow \mathcal{E}$（区别于范畴论梯度透镜 [25]）。
 - **可辨识性、表征相似性与层重置：** 经典多任务可辨识性 [6, 35, 51, 57, 62, 68, 92, 105] 工作于激活空间，而 **CKA** [59]、**SVCCA** [91] 与统计相似性检验 [27] 需在真实数据集上比较激活；我们在*模 $\mathcal{G}_{\text{arch}}$ 的权重空间*及其 Grassmann 流形 [4, 14] 上直接证明可辨识性，并引入无数据 `Probe-CKA` 与 `PR-CondRepCore`。在“浅层通用/深层专有”迁移律 [116] 与深层重置（**RIFLE** [63]、**Fortuitous Forgetting** [120]）基础上，我们跨越精确深度阶梯 $D = 1, 2, 3$ [2, 16, 115] 分离零标签相关的算法概念（$\mathbb{P}_{\text{Bayes}} \le 0.55$）。
 - **惰性/富特征跃迁、课程、1-bit 感知与瓶颈：** 串联 Lazy-NTK 缩放 [20, 54, 114]、简洁性偏置与热启动惩罚 [10, 45, 86, 96]、Leap/阶梯壁垒 [1, 2, 115]、顿悟动力学 [42, 67, 71, 79, 90, 104, 119]、课程学习与概念瓶颈 [3, 13, 58, 83, 111]、暗知识蒸馏 [46]、瓶颈正则性 [53, 93, 94]，以及 **1-bit 压缩感知** [87, 88, 89] 与鲁棒重尾回归 [47, 103]——我们针对一般观测噪声群建立了普适的**对称中心匹配律**（定理 U1）。
 - **叠加态、框架理论与神经坍塌：** 通过定理 U2 的稀疏 $\ell_1$ 基追踪与稠密/ReLU 不可逆性充分条件界，将 Welch/Grassmann 紧融合框架 [17, 24, 26, 31, 108] 与**神经坍塌（Neural Collapse）** ETF 迁移理论 [37, 84] 衔接到叠加态计算复杂性界 [5, 33, 44, 66]。
-- **多代迭代与模型坍塌：** 严格区分本框架的*权重空间*锚定收缩 vs. 新学生自繁衍扩散与*数据空间*自噬坍塌（**MAD** [8]、*Nature* 模型坍塌 [98]、尾部/回归界 [28, 29, 41]）及*希尔伯特空间*自蒸馏（**BANs** [36, 78]）。
+- **多代迭代、噪声敏感性与模型坍塌：** 严格区分本框架的*权重空间*锚定收缩 vs. 新学生自繁衍扩散与*数据空间*自噬坍塌（**MAD** [8]、*Nature* 模型坍塌 [98]、尾部/回归界 [28, 29, 41]）及*希尔伯特空间*自蒸馏（**BANs** [36, 78]），并将律 4 的 Wiener–Hermite 粗糙度 $\mathcal{D}_{\text{WH}}$ 直接衔接至 Ornstein–Uhlenbeck 高斯噪声稳定性（**Borell** [121]；**O'Donnell** [126]）与布尔多项式阈值/含噪信道敏感性（**Gotsman–Linial** [125]；**Courtade–Kumar** [122]）。
 
 ### 1.3 三层认识论宪章（零粉饰、零事后修改）
 
@@ -170,7 +171,7 @@ $$
    - *(a) 精确零泄漏不变性：* 对所有 $g \in G_{\text{noise}}, u \notin \mathcal{H}_0$ 恒有 $q_{\mathcal{H}_0}(g \cdot u) = q_{\mathcal{H}_0}(u)$ **当且仅当**零面 $\mathcal{H}_0$ 及两侧腔室 $\mathcal{Y}_\pm$ 均为 **$G_{\text{noise}}$-不变**（$G_{\text{noise}} \cdot \mathcal{Y}_\pm = \mathcal{Y}_\pm$），此时恒有 $\mathbb{E}[\operatorname{Var}(q_{\mathcal{H}_0}(y) \mid z)] = 0$。
    - *(b) 非退化性与轨道坍塌不可能性：* $H(q_{\mathcal{H}_0}(f(z))) > 0$ **当且仅当** $\mathbb{P}(f(z) \in \mathcal{Y}_+) \in (0, 1)$。一旦 $f(z)$ 几乎必然落在单一 $G_{\text{noise}}$-轨道内（例如 $G_{\text{mult}} = \mathbb{R}_{>0}$ 作用下的严格正径向信号 $f_{\text{pos}}(z) = \|z\|_2^2 \in \mathbb{R}_{>0}$），**每一个** $G_{\text{noise}}$-不变商映射均几乎必然为常数（$H(q_{\mathcal{H}_0}(f(z))) = 0$，对任意平衡洁净二值径向目标 $\operatorname{sign}(\|z\|_2^2 - \tau_{\text{med}})$ 携带零互信息，从而在该平衡洁净目标上将准确率锁定于 `50.0%` 上限）。
    - *(c) 零面失配超额风险下界：* 每当 $\mathcal{H}'_0$ 不具备 $G_{\text{noise}}$-不变性且干扰作用 $g(x_\perp, \xi)$ 在正测度集合上跨过 $\mathcal{H}'_0$ 非平凡地依赖 $x_\perp$ 时，纯 $\mathcal{S}_0$ 超额风险 $\inf_{h \in L^2(\sigma(z))} \mathbb{E}[(h(z) - m^*(x))^2] = \mathbb{E}_z[\operatorname{Var}_{x_\perp}(m^*(x) \mid z)] > 0$ 严格为正，因此任意贝叶斯最优预测器 $m^*(x)$ 均非平凡地依赖 $x_\perp$（任何纯 $\mathcal{S}_0$ 预测器均承受严格次优的贝叶斯风险）。
-3. **（五类典型观测机制与精确适用范围）：** 结论 (2) 对三类逐样本群作用给出精确噪声不变性——(i) `sign_zero`（$\{0\}$，逐样本 $\mathbb{R}_{>0}$）、(iv) `angular_sector_1bit` 手性（$\{\det[y^{(a)}, y^{(b)}] = 0\}$，逐样本 $SO(2) \times \mathbb{R}_{>0}^2$）以及 (v) `cyclic_parity_1bit`（$\{y \equiv 0, \pi \pmod{2\pi}\}$；$\mathbb{R}$ 上逐样本周期 $2\pi\mathbb{Z}$ 环绕，$\mathbb{Z}_p$ 上为离散模相位 $\operatorname{sign}(\sin(2\pi k y / p))$）——并直接推广至两类全局重参数化机制：(ii) `median_sign`（$\{\operatorname{med}(y)\}$，对称 $f$ 上的**逐样本 $\mathbb{R}_{>0}$ 缩放复合*全局*常数平移 $c \in \mathbb{R}$**，挽救 Part 3 的 `Shift_c1.5` 与 `AsymBias_0.5`，而逐样本干扰平移 $c(x_\perp)$ 将发生泄漏！）、(iii) `pairwise_rank`（$\Delta = \{y_i = y_j\}$，**全局严格单调重参数化** $\psi(f(z)) + c$，$\psi \in \operatorname{Diff}^+(\mathbb{R})$），外加 (vi) 洁净径向壳层（$\alpha \equiv 1$ 时的 $\{\|z\|_2^2 = \tau_{\text{med}}\}$，会被核心后 `RMSNorm` 破坏）。*（证明：附录 A.1。）*
+3. **（五类典型观测机制与精确适用范围）：** 结论 (2) 对三类逐样本群作用给出精确噪声不变性——(i) `sign_zero`（$\{0\}$，逐样本 $\mathbb{R}_{>0}$）、(iv) `angular_sector_1bit` 手性（$\{\det[y^{(a)}, y^{(b)}] = 0\}$，逐样本 $SO(2) \times \mathbb{R}_{>0}^2$）以及 (v) `cyclic_parity_1bit`（$\{y \equiv 0, \pi \pmod{2\pi}\}$；$\mathbb{R}$ 上逐样本周期 $2\pi\mathbb{Z}$ 环绕，$\mathbb{Z}_p$ 上为离散模相位 $\operatorname{sign}(\sin(2\pi k y / p))$）——并直接推广至两类全局重参数化机制：(ii) `median_sign`（$\{\operatorname{med}(y)\}$，对称 $f$ 上的**逐样本 $\mathbb{R}_{>0}$ 缩放复合*全局*常数平移 $c \in \mathbb{R}$**，挽救 Part 3 的 `Shift_c1.5` 与 `AsymBias_0.5`，而逐样本干扰平移 $c(x_\perp)$ 将发生泄漏！）、(iii) `pairwise_rank`（$\Delta = \{y_i = y_j\}$，**全局严格单调重参数化** $\psi(f(z)) + c$，$\psi \in \operatorname{Diff}^+(\mathbb{R})$），外加 (vi) 洁净径向壳层（$\alpha \equiv 1$ 时的 $\{\|z\|_2^2 = \tau_{\text{med}}\}$，会被核心后 `RMSNorm` 破坏；关于解释无偏置 ReLU 径向上限的精确正齐次锥障碍，见 §2.5 中的**推论 U1.1**）。*（证明：附录 A.1。）*
 
 #### 定理 U2（容量拥挤可逆性的充分条件界——区分经典 $\ell_1$ 基追踪与稠密/ReLU 不可逆性）
 
@@ -195,6 +196,72 @@ $$
 #### 推论 U3.1（独立草图 Output-PCA Hutch++ Stiefel VJP）
 
 利用来自**统计独立**微型草图 $Z_{\text{sk}} \perp Z_{\text{eval}}$（$n_{\text{sk}} = 64$）估计的前 $k_{\text{top}} = \lfloor K/2 \rfloor$ 个输出主成分 $Q_{\text{top}}$ 构造 $U_{\text{H++}} = [Q_{\text{top}}^\top;\; \sqrt{\frac{d_{\text{out}} - k_{\text{top}}}{k_{\text{res}}}}(B_\perp V_\perp)^\top] \in \mathbb{R}^{K \times d_{\text{out}}}$，可同时保证：(i) **每一个独立投影二次迹型** $\operatorname{Tr}(U_{\text{H++}} A U_{\text{H++}}^\top)$（$A \in \{\bar{J}\bar{J}^\top, \Sigma_J^{\text{out}}, C_y\}$；由这些迹构成的非线性比值 $\widehat{\mathcal{F}}_{\text{NL}}$ 与 $\widehat{\mathcal{D}}_{\text{WH}}$ 并非逐项无偏）的精确条件无偏性 $\mathbb{E}[U_{\text{H++}}^\top U_{\text{H++}} \mid Z_{\text{sk}}] = I_{d_{\text{out}}}$；(ii) 每次探针抽样均确定性保持**总体**高斯 Poincaré 下界 $\mathcal{D}_{\text{WH}}^{\text{pop}}(U_{\text{H++}} f_\theta) \ge 1$（除非对 $Z_{\text{eval}}$ 作样本白化，否则存在 $O(M^{-1/2})$ 有限探针协方差抖动）；以及 (iii) 前 $k_{\text{top}}$ 个输出特征模态的方差贡献归零，精确残差条件方差为 $\frac{2\, d_\perp (d_\perp - k_{\text{res}})}{k_{\text{res}}(d_\perp - 1)(d_\perp + 2)}\|\widetilde{A}_\perp\|_F^2$。*（证明：附录 A.4。）*
+
+---
+
+### 2.5 `v1.1.0` 动力学与生态学补完（两大统一原理、推论 U1.1 与定理 U5–U8 — 完整证明见附录 A.19–A.23）
+
+发行版 `v1.0.0` 闭合了**静态、单快照、单家族**环路 $\Theta/\mathcal{G}_{\text{arch}} \leftrightarrow \mathcal{I} \leftrightarrow \mathcal{E} \leftrightarrow \oplus_{\text{ETF}}$，同时暴露出五条精确结构边界（§4.1、§6、§7.3–§7.4）：无偏置 MLP 径向上限（`U1`：`0.7976`）、长程 ReLU-ETF 均值漂移（§7.4）、有状态循环自相关与非正规放大（§7.3）、开放式多代停止与噪声敏感性（猜想 U4，§6）以及多家族秩受限编译与多教师推理开销（`U4` 与 `OutlineScratchpad`）。发行版 **`v1.1.0`** 在**两大统一原理**下一次性弥合上述全部五项缺口：
+
+- **统一原理 I（动力学规范与算子收缩原理）：** *沿连续或迭代动力学轴——正径向缩放 $\alpha > 0$（推论 U1.1）、优化时程 $t$（定理 U5）或循环状态时间 $\tau$（定理 U6）——演化的任意非线性表征，一旦有未受约束模态逃逸出规范商收缩锥（锥形射线、截断梯度秩-1 直流漂移 $\mathbf{1}\mathbf{1}^\top$、自相关有限 $d$ 自由性失效或非正规数值域增长 $\alpha_W(G) > 0$），即发生结构性坍塌。当动力学算子被约束于其零均值、活跃 PR 因果或数值域收缩锥之中时，可保证单调收缩与零漂移稳定性（单调 $L_2$ 收缩具有精确充要等价条件：连续时间为 $\alpha_W(G) \le 0$，离散时间为 $\|A\|_2 \le 1$）。*
+- **统一原理 II（子空间生态与容量守恒原理）：** *在有限维主干（$d_{\text{eff}} < \infty$）内部，正交子空间容量跨越发现代数 $g = 0, 1, \dots$（定理 U7）与并发概念家族 $j = 1, \dots, F$（定理 U8）严格守恒。守恒律强制出现有限自然早停（$G^* \le \lfloor d_{\text{eff}}/r_{\min}\rfloor$），诱发严格阶数–敏感性单调律（$\mathcal{D}_{\text{WH}} \ge k$）以支撑三重门控准入，并导致贪心顺序分配必然饿死尾部家族——由注水公平配额以全局最优的极小极大公平性加以化解，并结合严格 `bias=False` 冻结 ETF 正交补解耦（$W_\perp P_\perp$）以及 $R^2$ 有界单主干蒸馏。*
+
+#### 推论 U1.1（正齐次锥障碍——闭合 `U1` 的 `0.7976` 径向缺口）
+
+设 $f_\theta: \mathbb{R}^{d_{\text{in}}} \to \mathbb{R}$ 为任意配备正 1-齐次激活 $\phi(\alpha t) = \alpha\phi(t)$（$\alpha \ge 0$，ReLU / LeakyReLU）的 $L$ 层无偏置前馈网络，在 $x = (z, x_\perp) \sim \mathcal{N}(0, I_{d_{\text{in}}})$（$z = U_0 x \in \mathbb{R}^r$, $d_{\text{in}} = r + d_\perp$）与洁净径向目标 $Y_{\text{rad}}(x) = \mathbf{1}[\|z\|_2^2 > \tau]$（$\tau = \operatorname{med}(\chi_r^2)$）上评估。
+
+1. **（锥形零点集）：** 对全部 $\alpha \ge 0$ 恒有 $f_\theta(\alpha x) = \alpha f_\theta(x)$，迫使 $\{f_\theta(x) = 0\}$ 成为过原点的射线锥并集，无法与任何紧致球面 $\{\|z\|_2 = \sqrt{\tau}\}$ 重合。
+2. **（精确 Beta-$\chi^2$ 锥贝叶斯天花板与强制 $x_\perp$ 泄漏）：** 每一个正 1-齐次分类器仅依赖射线方向 $u = x / \|x\|_2$：
+   - 当 $d_\perp = 0$（$d_{\text{in}} = r$）时，$\|z\|_2 \perp (z/\|z\|_2)$ 将准确率恒等锁定于 **`0.5000`**。
+   - 当 $d_\perp > 0$ 时，由 Lukacs Gamma–Beta 独立性定理，$T := \|z\|_2^2 / (\|z\|_2^2 + \|x_\perp\|_2^2) \sim \operatorname{Beta}(r/2, d_\perp/2)$ 独立于 $R^2 = \|x\|_2^2 \sim \chi_{d_{\text{in}}}^2$。唯一的贝叶斯最优锥分类器为双锥 $\mathbf{1}[\|z\|_2^2 > \frac{t^*}{1-t^*}\|x_\perp\|_2^2]$（$t^* = \tau / \operatorname{med}(\chi_{d_{\text{in}}}^2)$），其**必然泄漏 $\|x_\perp\|_2$ 作为外部尺度标尺**，并服从精确上限
+     $$
+     \operatorname{Acc}_{\text{cone}}^*(r, d_{\text{in}}, \tau) \;=\; \frac{1}{2} + \frac{1}{2}\,\mathbb{E}_{T \sim \operatorname{Beta}(r/2,\, d_\perp/2)}\!\Big[\big|1 - 2 F_{\chi_{d_{\text{in}}}^2}(\tau / T)\big|\Big] \;<\; 1
+     $$
+     （在 `U1` 的 $(r = 4, d_{\text{in}} = 32)$ 几何配置下精确计算为 `0.891552`）。
+3. **（结构逃逸机制）：** 显式层偏置（`bias=True`，构建紧致凸多胞体）或 Pre-RMSNorm 残差跳连（`h + block(RMSNorm(h))`，将 1-齐次的 `h` 与 0-齐次的 `RMSNorm(h)` 对比）可打破正齐次性，从而在不依赖 $x_\perp$ 的前提下消除锥天花板。*（证明：附录 A.19。）*
+
+#### 定理 U5（ReLU-ETF 直流梯度跑步机与均值中心化可微稳定性）
+
+设 $W_{\text{ETF}} \in \mathbb{R}^{d \times d_{\text{in}}}$（$d \ge 2r$）的行向量为 $w_i^\top$，在 $x \sim \mathcal{N}(0, \Sigma_x)$ 下的预激活尺度为 $\sigma_i := \sqrt{w_i^\top \Sigma_x w_i}$（当 $\Sigma_x = I$ 且行范数均等于 $\sigma_{\text{row}}$ 时退化为统一 $\sigma_i \equiv \sigma_{\text{row}}$），并记 $M_h := \mathbb{E}[h h^\top] = \mu\mu^\top + \Sigma$ 为归一化前激活 $h_{\text{pre}} = M h + b \in \mathbb{R}^d$ 的未中心化二阶矩矩阵。
+
+1. **（精确正直流偏置与 $O(1)$ 未中心化 PR 天花板）：** $\mu_{\text{ReLU}, i} := \mathbb{E}[\operatorname{ReLU}(w_i^\top x)] = \frac{\sigma_i}{\sqrt{2\pi}}$（均匀各向同性情形下 $\mu_{\text{ReLU}} = \frac{\sigma_{\text{row}}}{\sqrt{2\pi}}\mathbf{1}_d$）。在 $t = 0$ 时，$\operatorname{Tr}(M_{h_{\text{raw}}})$ 中有占比 $1/\pi \approx 31.83\%$ 集中于秩-1 模态 $\mathbf{1}_d/\sqrt{d}$，将未中心化参与比统一锁定于 $\operatorname{PR}(M_{h_{\text{raw}}}) \le \pi^2 \approx 9.8696$（对**全部**宽度 $d$ 与秩 $r$ 成立）。
+2. **（截断梯度归一化下的直流梯度跑步机）：** 当下游归一化 $\hat{h}_{b,j} = (h_{\text{pre},b,j} - \operatorname{sg}(\hat{\mu}_j))/(\operatorname{sg}(\hat{\sigma}_j)+\epsilon)$ 对统计量执行截断梯度（`stop_grad`）时，$\hat{h}$ 在前向对直流平移 $b \mapsto b + \Delta$ 不变，而反向梯度仍保留未投影的均值推力 $\bar{g}_j \neq 0$。在标准 AdamW（对 $M$ 施加权重衰减、对 $b$ 零权重衰减）下，持续的 $\bar{g}_j \neq 0$ 驱动随 $t$ 单调线性的直流逃逸 $\|\mu_t\|_2 = \Theta(\eta t)$，使未中心化 $\operatorname{PR}(M_{h,t}) = 1 + O(\operatorname{Tr}(\Sigma_t)/\|\mu_t\|_2^2) \to 1$ 坍塌，指数级饱和未归一化的下游门控 $\sigma'(w_g^\top h_{\text{pre}}) \le e^{-|w_g^\top \mu_t| + O(1)}$，并在 $p$ 位尾数低精度算术（$u = 2^{-p}$）中诱发灾难性浮点数抵消：在 BF16（$p = 7, u = 2^{-7} = 1/128$）下，一旦 $|\mu|/\sigma_{\tilde{h}} \gtrsim 2^7 = 128$，$\operatorname{ulp}(|\mu|)$ 即追平 $\sigma_{\tilde{h}}$，在减均值时彻底抹除中心化信号有效位。
+3. **（精确解药——均值中心化 + 可微归一化 + FP32 读出 + 两遍重校准）：** 置 $\tilde{h} = \operatorname{ReLU}(W_{\text{ETF}} x) - \mu_{\text{ReLU}}$ 可在 $t = 0$ 恢复 $\mathbb{E}[\tilde{h}] = 0$ 与 $\operatorname{PR}(M_{\tilde{h}}) = \Theta(r)$。保持归一化可微会强制执行**精确零直流梯度恒等式** $\mathbf{1}_B^\top \nabla_{h_{\cdot,j}}\mathcal{L}_{\text{diff-BN}} \equiv 0$（$\forall j$，彻底消灭每一通道的批偏置梯度 $\partial\mathcal{L}/\partial b_j \equiv 0$）与 $\mathbf{1}_d^\top \nabla_{h_{b,\cdot}}\mathcal{L}_{\text{diff-LN}} \equiv 0$（$\forall b$，消灭统一秩-1 通道直流模态）。将归一化与低秩读出保留在 FP32（较 BF16 多出 $2^{16}\times$ 抵消裕度）并执行逐层两遍重校准，即可在任意训练时程上消除跨深度均值/方差失配。*（证明：附录 A.20。）*
+
+#### 定理 U6（有状态循环/SSM 因果前置线性 Active-PR Haar 零分布、有限 $d$ 自由概率失效与 Crouzeix 数值域收缩）
+
+考虑输入序列 $X \in \mathbb{R}^{B \times T \times d_{\text{in}}}$（滤子 $\mathcal{F}_t = \sigma(x_1, \dots, x_t)$）上的 $L$ 层因果循环 / 离散时间状态空间（SSM）主干 $h_t^{(\ell)} = \Phi_\ell(h_{t-1}^{(\ell)}, B_\ell h_t^{(\ell-1)} + c_\ell)$（$h_0^{(\ell)} = 0$，$h_t^{(0)} = x_t$）。
+
+1. **（(a) 部分 —— 因果时间常数前置线性 Active-PR Haar 零分布）：** 在第 $\ell$ 层，取 $V_{\text{eff}} \in \operatorname{St}(r_{\text{eff}}, d_{\ell-1})$（$r_{\text{eff}} = \lceil \operatorname{PR}(\bar{H}_{\ell-1}^{(b)})\rceil$）张成传入轨迹 $H_{\ell-1}^{(b)}$ 的活跃 PR 子空间；对每次零假设抽样 $q = 1 \dots n_{\text{null}}$，**每条轨迹仅抽取一次（时间常数）** $Q_q \sim \operatorname{Haar}(O(r_{\text{eff}}))$ 以构造 $R_q = V_{\text{eff}} Q_q V_{\text{eff}}^\top + \Pi_{\text{eff}}^\perp \in O(d_{\ell-1})$，并**严格前置线性**作用于 $B_\ell^{(b)} R_q h_t^{(\ell-1,b)}$。由此：(i) $\tilde{h}_t^{(\ell, q)}$ 严格 $\mathcal{F}_t$-可测；(ii) 所有跨时间步内积 $\langle R_q h_s, R_q h_t \rangle \equiv \langle h_s, h_t \rangle$ 对一切 $(s, t)$ 恒等保持；以及 (iii) 在未训练且右-$O(d_{\ell-1})$ 不变的 $B_\ell^{(b)}$ 上，$(H_\ell^{(a)}, H_\ell^{(b)})$ 与 $(H_\ell^{(a)}, \tilde{H}_\ell^{(\ell, q)})$ **精确可交换**（保证精确第一类错误 `0 FP` 控制，而后置线性旋转会使 CCA 恒等不变）。
+2. **（(b) 部分 —— Voiculescu $\lambda_+^{\text{free}}$ 的有限 $d$ 与自相关失效）：** 在区间 $(0, 1 - 1/M)$ 上严格有 $\frac{\partial \lambda_+^{\text{free}}}{\partial \alpha}(M, \alpha) > 0$（仅在 $\alpha = 1 - 1/M$ 处取零）。因此，直接在渐近 $\lambda_+^{\text{free}}(M, \alpha_{\text{nom}})$ 处硬阈值截断会在有限 $d$ 的 $\Theta(d^{-2/3})$ 涨落、共享空间各向异性（$\alpha_{\text{eff}} = r/d_{\text{eff}} > \alpha_{\text{nom}}$）以及 AR(1) 时间自相关（有效样本量 $T_{\text{eff}} \approx T \frac{1-\rho^2}{1+\rho^2} \ll T$）下诱发严重假阳性。故应以有限 $d$ 经验 Haar 校准（`n_null >= 24`）+ 未训练 `0 FP` 对照作为精确门控，而 `free_prob_bulk_edge` 则通过 $\Delta_{\text{Haar-free}} := \hat{\mu}_{\text{Haar}}^{(1)} - \lambda_+^{\text{free}}(M, \alpha)$ 保留为渐近参考基准。
+3. **（(c) 部分 —— 非正规 Crouzeix–Palencia 稳定性判据）：** 对连续时间系统 $\dot{h} = Gh$ 与离散时间系统 $h_{t+1} = Ah_t$，特征值稳定性（$\alpha(G) = \max\operatorname{Re}\lambda(G) < 0$ 或 $\rho(A) < 1$）无法阻止任意大的非正规瞬态放大（例如上三角阵 $G = \begin{pmatrix}-\delta & \gamma \\ 0 & -\delta\end{pmatrix}$ 可达 $\sup_{t \ge 0}\|e^{tG}\|_2 \ge \gamma/(e\delta) \to \infty$）。精确单调 $L_2$ 收缩成立**当且仅当****数值域横坐标**满足
+   $$
+   \alpha_W(G) := \max_{z \in W(G)} \operatorname{Re}(z) = \lambda_{\max}\!\left(\frac{G + G^\top}{2}\right) \;\le\; \beta \;\Longleftrightarrow\; \|e^{tG}\|_2 \le e^{t\beta}\;\;\forall t \ge 0,
+   $$
+   其 $2 \times 2$ 闭式解为 $\alpha_W(\begin{smallmatrix}a & b \\ c & d\end{smallmatrix}) = \frac{a+d}{2} + \frac{1}{2}\sqrt{(a-d)^2 + (b+c)^2}$。由 **Crouzeix–Palencia 定理** [123, 124]，对任意解析函数 $f$ 均有 $\|f(M)\|_2 \le (1 + \sqrt{2})\sup_{z \in W(M)}|f(z)|$；在离散时间下，单调收缩成立**当且仅当** $\|A\|_2 \le 1$，数值半径 $w(A) = \max_{\theta \in [0,\pi]}\lambda_{\max}(\operatorname{Re}(e^{i\theta}A)) \le 1$ 保证幂次一致有界，且瞬态增长由 Kreiss 常数给出下界 [127]。*（证明：附录 A.21。）*
+
+#### 定理 U7（猜想 U4 升级 → 开放式多代概念生态停止与三重门控敏感性律）
+
+考虑有限维主干（$\operatorname{rank}(\bar{H}) = d_{\text{eff}} \le d$）中的开放递归概念发现环路 $g = 0, 1, 2, \dots$：第 $g$ 代冻结 $\mathcal{S}_{<g} = \bigoplus_{j<g}\mathcal{S}_j$，并在 $\mathcal{S}_g \subseteq \operatorname{row}(\bar{H}) \cap \operatorname{im}(\Pi_{<g}^\perp)$ 上提取张成候选新正交核心（$r_g \ge r_{\min} \ge 1$）。
+
+1. **（(a) 部分 —— 有限容量自然早停）：** 残差能量服从严格正交勾股收缩 $\mathcal{E}_{\text{rem}}(g+1) = \mathcal{E}_{\text{rem}}(g) - \|\bar{H}\Pi_{\mathcal{S}_g}\|_F^2 < \mathcal{E}_{\text{rem}}(g)$，保证有限步终止 $G^* \le \lfloor d_{\text{eff}}/r_{\min}\rfloor$（当每个准入核心捕获能量占比 $\ge \eta_{\min}$ 时满足 $G^* \le \lfloor 1/\eta_{\min}\rfloor$），一旦残差结构跌破有限 $d$ Haar 零分布即自然以 `0` 个新核心停机。
+2. **（(b) 部分 —— 阶数–敏感性单调律）：** 对 Ornstein–Uhlenbeck 噪声 $z' = (1-\delta)z + \sqrt{2\delta - \delta^2}\,\tilde{z}$（$\rho = 1-\delta$）下的零均值单位方差函数 $f \in H^1(\gamma)$，高斯微扰敏感性 $\operatorname{NS}_\delta(f) = \frac{1}{2}\mathbb{E}[(f(z)-f(z'))^2] = \sum_{k \ge 1}(1 - (1-\delta)^k)\mathcal{E}_k(f)$ [126] **恒等衔接**律 4 的 Wiener–Hermite Dirichlet 粗糙度：
+   $$
+   \left.\frac{d}{d\delta}\operatorname{NS}_\delta(f)\right|_{\delta=0^+} \;=\; \sum_{k \ge 1} k\,\mathcal{E}_k(f) \;\equiv\; \mathcal{D}_{\text{WH}}(f).
+   $$
+   故每一个阶数 $\ge k$ 的残差涌现概念均满足 $\mathcal{D}_{\text{WH}}(f^{(g)}) \ge k > 1 = \mathcal{D}_{\text{WH}}(f^{(0)})$ 与 $\operatorname{NS}_\delta(f^{(g)}) \ge 1 - (1-\delta)^k > \delta$。对平衡 1-bit 布尔函数，**Borell 等周定理** [121, 126] 证明 1 阶线性半空间唯一最小化 OU 翻转率（$\ge \frac{1}{\pi}\arccos(\rho)$），与离散多项式阈值谱界（**Gotsman–Linial** [125]）及含噪信道互信息极值性（**Courtade–Kumar** [122]）相呼应。
+3. **（(c) 部分 —— 三重门控准入律）：** 定义零消融 $T_{\text{zero}}^{(g)}(h) = (I - P_g)h$ 与**保范符号翻转反射** $T_{\text{flip}}^{(g)}(h) = (I - 2P_g)h \in O(d)$（$P_g = U_g^\top U_g$）。在无正则总体/样本内 MSE 最优线性读出下，对任意活跃分量（$f_\parallel \neq 0$）有 $\Delta_{\text{flip}} = 4\Delta_{\text{zero}} = 4\mathbb{E}[f_\parallel^2] > 0$（而零效用/纯范数干扰项给出 $\Delta_{\text{zero}} \approx 0, \Delta_{\text{flip}} \approx 0$，严格负的 $\Delta_{\text{zero}} < 0$ 则出现在冲突的迁移或非线性读出下）。候选核心 $U_g$ 获准入**当且仅当**其同时通过：**（门控 1）** 有限 $d$ Haar 零分布 $\wedge$ **（门控 2）** 平衡反事实效用（$\Delta_{\text{zero}} \ge \tau_{\text{zero}} > 0 \land \Delta_{\text{flip}} \ge \tau_{\text{flip}} > 0$）$\wedge$ **（门控 3）** 微扰敏感性上限 $\mathcal{S}_{\text{pert}}(U_g) \le \tau_{\text{sens}}$。*（证明：附录 A.22。）*
+
+#### 定理 U8（多家族尾部饥饿、极小极大注水公平配额、零泄漏冻结 ETF 与单主干蒸馏保真度）
+
+设 $F \ge 2$ 个概念家族 $W_j = \sum_{i=1}^{r_j}\sigma_{j,i} a_{j,i} u_{j,i}^\top$（归一化累计捕获率 $\operatorname{Cap}_j(q) = \sum_{i=1}^q \sigma_{j,i}^2 / \|W_j\|_F^2$）在总秩上限 $R_{\max} < \sum_j r_j$ 与最小保底 $q_{\min} \ge 1$（$F q_{\min} \le R_{\max}$）下编译。
+
+1. **（(a) 部分 —— 尾部家族饥饿不可能性）：** 每当 $\dim(\operatorname{span}(\mathcal{S}_1, \dots, \mathcal{S}_{F-1})) \ge R_{\max}$ 时，贪心顺序 Gram–Schmidt 会提前耗尽 $R_{\max}$，迫使末尾家族 $F$ 仅获得精确的 `0` 个专属维度（当 $\mathcal{S}_F \perp \operatorname{span}(\mathcal{S}_{<F})$ 时能量损失达 `100%`）。
+2. **（(b) 部分 —— 极小极大注水公平配额与正交化后保障）：** 初始化 $q_j = \min(q_{\min}, r_j)$ 并贪心递增 $j^* \in \arg\min_{\{j: q_j < r_j\}} \operatorname{Cap}_j(q_j)$（平局时取下一项能量 $p_{j,q_j+1}$ 最大者）在全部可行整数分配上**全局最大化** $\min_{1 \le j \le F}\operatorname{Cap}_j(q_j)$。此外，对堆叠后的前 $q_j^*$ 基执行正交化 $U_{\text{comp}} = \operatorname{orth}([U_1^{(q_1^*)}; \dots; U_F^{(q_F^*)}])$ 对**每一个** $j$ 均满足 $\Pi_{\text{comp}} \succeq \Pi_j^{(q_j^*)}$，从而即使存在跨家族重叠亦保证 $\operatorname{Cap}_j(U_{\text{comp}}) \ge \operatorname{Cap}_j(q_j^*)$。
+3. **（(c) 部分 —— 零泄漏冻结 ETF、`wd_perp`、$P_\perp$ 反馈与单主干蒸馏保真度）：**
+   - *(i) 零侵入与锥锁定：* 在 `CenteredETFBlock` 中锁定 ETF 核心（`bias=False, requires_grad=False`）并将并行旁路经由 $W_{\text{eff},\perp} = W_\perp P_\perp$（$P_\perp = I - U_0^\top U_0$）路由，可保证对全部训练步 $t \ge 0$ 恒有 $\|W_{\text{eff},\perp}^{(t)} U_0^\top\|_F \equiv 0$、$\|W_{\text{ETF}} P_\perp\|_F \equiv 0$ 与 $\delta_{\text{cone}} \equiv 0$，同时专属 `wd_perp` 将 $W_\perp$ 安置于其正交富特征窗口 $\mathcal{W}_{\text{eff}}^\perp$ 内。
+   - *(ii) 精确正交 $P_\perp$ 敏感度反馈：* $G_\perp = (\nabla_x \mathcal{L}(X)) P_\perp$ 的前 $k$ 个右奇异向量 $U_{\text{fb}}$ 恒等满足 $\|U_{\text{fb}} U_0^\top\|_F = 0$（float64 下 `< 1e-14`）。
+   - *(iii) 单主干蒸馏界：* 将 $M$ 教师 `MultiModelOutlineScratchpad` $\Phi_{\text{teach}}$（教师方差 $\sigma_\Phi^2 := \mathbb{E}_x[\|\Phi_{\text{teach}}(x) - \mathbb{E}[\Phi_{\text{teach}}(x)]\|_2^2] = \operatorname{Tr}(\operatorname{Cov}(\Phi_{\text{teach}}))$）蒸馏至蒸馏决定系数为 $R_{\text{dist}}^2 = 1 - \varepsilon_{\text{dist}}^2 / \sigma_\Phi^2$ 的单一推理主干 $f_{\text{stu}}$，可在任意 $L_\ell$-Lipschitz 损失下将每个线性头 $w$ 的风险误差界定为 $|\mathcal{R}(w, f_{\text{stu}}) - \mathcal{R}(w, \Phi_{\text{teach}})| \le L_\ell \|w\|_2 \sigma_\Phi \sqrt{1 - R_{\text{dist}}^2}$，将推理开销从 $O(M)$ 降至 $O(1)$ 并具备精确的纯 NumPy FP64 流式等价性。*（证明：附录 A.23。）*
 
 ---
 
@@ -403,57 +470,199 @@ $$
 
 ---
 
-## 5. 概念级权重空间编程（`small_matrix_rmt v1.0.0`）
+### 4.5 `v1.1.0` 轻量级原型验证套件（`D1`–`D5`，$N = 5$，`results/v4_dynamical/`）
 
-`v1.0.0` 将全部三个历史库合并为一个零重复的 MIT 协议 Python/PyTorch 软件包，划分为四大清晰子包（并保留 100% 向后兼容的顶层导入及零重复薄垫片 `concept_extraction` 与 `concept_instantiation`）：
+> [!NOTE]
+> **透明范围徽章（`v1.1.0` 轻量级原型验证）：** 不同于 `v1.0.0` 的 $N = 10$ 套件（`U1`–`U4`，`results/v3_unified/`，100% 不可变保留），`D1`–`D5`（`results/v4_dynamical/`）是在 NVIDIA RTX 4080 上运行的 100% 领域中立合成基准轻量级 $N = 5$ 种子/单元原型验证套件（`allow_nan=False`，64 位十六进制 SHA-256 摘要）。由于 $N = 5$ 时可实现的最小双侧 Wilcoxon p 值为 $2/2^5 = 0.0625$，`D1`–`D5` 采用精确双侧配对/Welch $t$ 检验（`runtime.student_t_test`）、Mann–Whitney $U$ 检验（`runtime.mann_whitney_u`）、精确 `5/5` 种子胜率一致性以及预设定量效应量门控。`v1.1.0` 的全部实证数值均排他性地源自 `results/v4_dynamical/*.json`。
 
-- **`small_matrix_rmt.diagnostics`：** `adapters`（`SmallMLP`、`SmallResMLP`、`SmallTransformer`、`SmallViT`、`SmallCharGPT`、`match_all_parameter_norms`）、`gauge`（定理 3a–3d）、`metrics`（$\mathcal{M}_1\text{--}\mathcal{M}_4$、$\mathcal{D}_{\text{WH}}$、`S_struct`）、`concept`（`Z_core`、`Probe-CKA`、拉回重叠度）、`lora`（定理 3f $GL(r)$ 规范化与 `C_LoRA`）以及 `scalability`（勾股型 Hutch++ 与推论 U3.1 `independent_sketch` Output-PCA Stiefel VJP）。
-- **`small_matrix_rmt.extraction`：** 引擎 A（`grassmann_proj_mean`、`grassmann_spec_gram`、`free_prob_bulk_edge`）、定理 E2e（`zero_diag_off_gram_overlap`、`zero_diag_trace_gram_overlap`、`compute_transformer_pullbacks`）、引擎 B 与深度定位（`ProjectedTrunkMLP`、`adaptive_probe_sigma`、`repcore_maxvar_cca`、`repcore_proj`、`repcore_distill`、`pr_cond_repcore_localize`）以及组合算子（`compose_direct_sum_2r`、`compose_grassmann_etf`、`chordal_welch_bound`）。
-- **`small_matrix_rmt.instantiation`：** 具备严格三方不交切分的原语 I–III 生成器（Bugfix #1 `n_few=0` 安全）、方向 A 对称中心匹配算子（`select_onebit_quotient`、`median_sign_1bit_target`、`pairwise_rank_1bit_loss`、`angular_sector_1bit_target` [含 `"chirality"` 模式]、`cyclic_parity_1bit_target`）、几何核心构建器（`build_geometry_core`、`compute_cone_metrics`）及精确往返缺陷度量（`compute_round_trip_defect`，含 Bugfix #2 精确 $(\sqrt{2}, 2-1/r)$ 零核心边界）。
-- **`small_matrix_rmt.programming`：** 高层**概念级权重空间编程**原语——`ConceptCore`、`LayerResidualBypass`、`ResidualScratchpad`、`OutlineScratchpadModel`（支持 `aligned=True/False` 消融与 `apply_frame_rotation` 的单教师零损失分解）、`MultiModelOutlineScratchpad` / `compile_multimodel_outline_scratchpad`（定理 U3 闭式干扰静默汇聚残差旁路，同时支持 $M \ge 2$ 与 $M = 1$）、`procrustes_align_frame`（精确正交 Procrustes 对齐 $Q^* = \arg\min_{Q \in O(r)} \|Q U_{\text{new}} - U_{\text{ref}}\|_F$）、`compose_lora_tsv_polar`（$GL(r)$ 不变多适配器极分解融合）、`ConceptProgram`、`compile_program` 以及 `verify_round_trip`。
-- **安全 `weights_only=True` CLI（`small-matrix-rmt`）：** 七大子命令——`diagnose`、`compare`、`instantiate`、`extract`、`compose`、`program` 与 `benchmark`——默认严格通过 `torch.load(..., weights_only=True)` 加载检查点（仅对完全受信任的旧版模块显式添加 `--unsafe-pickle`），并对 pickle 模块拒绝、文件缺失与畸形 JSON 统一输出单行可操作的 stderr 诊断并以退出码 `2` 优雅退出。
+#### `D1`–`D5` 主总账评分卡（`results/v4_dynamical/d_master_summary.json`）
+
+在 NVIDIA GeForce RTX 4080（`small_matrix_rmt 1.1.0`，`PyTorch 2.14.1+cu130`）上顺序执行全部五套轻量级原型验证套件（`D1`–`D5`，$N = 5$ 种子 `[0, 1, 2, 3, 4]`）总计耗时 **`443.12 s`（`7.39 min`）**，记录 **`0` 个 `NaN`/`Inf` 条目**、**`0` 次 `KILL` 触发**，**最终得分：`3 CORROBORATED (D1, D2, D3), 2 PARTIAL (D4, D5), 0 REFUTED`**（主汇总 SHA-256：`c982fdd90d0d5d2800f39af7def753542890974c667eadf29af668b573460556`）。与不可变的 `45` 项 `v1.0.0` 总账合并后，统一 **50 项总账**为 **`11 CORROBORATED, 1 OUTCOME_A, 21 PARTIAL, 17 REFUTED`**——原样保留 `v1.0.0` 不可变的三层计数（**`8` 项 Tier 1、`34` 项 Tier 2、`3` 项 Tier 3**）**外加**这一独立的 **5 项 `v1.1.0` 轻量级原型（`N = 5`）验证层**（绝不以 `N = 5` 实验虚增 Tier-1 计数）。
+
+| 套件 | 裁决 | 门控 | KILL | 耗时 (s) | 核心 `N = 5` 发现 | 工件与 64 位 SHA-256 摘要 |
+| :---: | :---: | :---: | :-: | ---: | :--- | :--- |
+| **`D1`** | **`CORROBORATED`** | `13/13` | `0` | `87.01` | 推论 U1.1：`d_in = 4` 无偏置 `0.5096` vs. 有偏置 `0.9791` / ResMLP `0.9673`；`d_in = 32` 无偏置 `0.8309 < 0.8916`（`2.20×` `x_perp` 依赖）vs. `0.9216 / 0.9156`（`5/5`）。定理 U5：`diff_bn` 将 `||mu||_2` 压至 `17.55 → 1.44`、`PR` 升至 `2.23 → 8.47`（`3.80×`）、`g_dc0 = 1.08×10^{-10}`、`R^2 0.9199`（`5/5`）；`diff_ln` 消除统一门控饱和（`0.0000`，`R^2 = 0.9525`）；`mu = 128 / 512` BF16 抵消 `22.79% / 73.76%` | `exp_d1_u11_u5_dc_treadmill.json` (`c2b02bcd6c1ff75c67227554b1c3710b49520055e18612a2b5753f5b30151860`) |
+| **`D2`** | **`CORROBORATED`** | `12/12` | `0` | `255.68` | 定理 U6(a)–(b)：因果 Haar 在未训练 RNN 上取得 **`0/36`（`0/180`）** FP 并定位非线性 GRU（`lin_R2 = -0.0260`，`acc = 0.8907`，`k* = 3`，`5/5`，`Z_cond = [8.94, 10.49, 8.99]`）；同算子各向异性 `grassmann_proj_mean`（每种子 `9` 矩阵）触发 **`23.40`** Voiculescu 对比 **`0.00`** 活跃子空间 Haar FP（`Δ_Haar-free = +0.2108`，$p_t = 1.35\times 10^{-6}$）。定理 U6(c)：`dim = 16` Crouzeix 检出 `100%` 非正规矩阵（`α_W = 3.6819`，峰值 `1.19×10^{17}`；`||A||_2 = 2.0409`，峰值 `8.95×10^{11}`），正规对照 `0%` FP | `exp_d2_u6_recurrent_crouzeix.json` (`cadd15756bc769153ac14f5976e5cd6a90716c885f9dc34b7f6e57fab18174fa`) |
+| **`D3`** | **`CORROBORATED`** | `10/10` | `0` | `48.49` | 定理 U7：`Gen-0→3` 精确检出 `r_new = [4, 2, 2, 0]`（`5/5` 在 `Gen-3` 自然早停，`Z_max = 0.27`）、`ov = [0.9992, 0.9963, 0.9948]`、`ortho ≤ 2.42×10^{-16}`；`5/5` 严格递增 `D_WH`（`0.997 < 2.050 < 3.068`）与 OU 翻转率（`0.1019 < 0.1826 < 0.2462` vs. Borell `0.1011`）；三重门控 `5/5` 准入 `Core_A`（`Δ_flip/Δ_zero = 4.0000`）并拒绝 `Core_B` / `Core_C`（`0/5`） | `exp_d3_u7_open_ecology.json` (`693c5d07c3a0e06301ac477c015bb3d3cc76ef467b90961a9edb6b0058a6cb57`) |
+| **`D4`** | `PARTIAL` | `13/15` | `0` | `31.85` | 定理 U8：顺序 GS 饿死尾部家族（`6.39×10^{-32}`）vs. 注水公平配额 `[3, 3, 3, 3]`（`min_cap = 0.9828`，`5/5`）；冻结 `bias=False` 保持 `drift = 0.00`、`d_cone ≤ 5.55×10^{-17}`、`intrusion_f64 ≤ 4.72×10^{-16}` vs. 解冻 `bias=True`（`leak = 0.3630`，`d_cone = 0.0674`）；$P_\perp$ 反馈 `ortho ≤ 1.97×10^{-16}`、`ov = 0.9951`；蒸馏 `R^2 = 0.9697`、`δ_func = 0.0303`、`ov_u0 = 0.8807`、`δ_cone = 0.0049`、FP64 `0.00`。*2 项 FP32 存储下界未过（`core_leak_f32` `2.33×10^{-8}` / 最大 `2.44×10^{-8}`；`intr_f32` `9.70×10^{-8}` / 最大 `1.11×10^{-7}`）* | `exp_d4_u8_fair_quota_distill.json` (`e620d30c72ec687fa22818690c2149c96f07b297804b2819fa6d5e6532d687f5`) |
+| **`D5`** | `PARTIAL` | `9/11` | `0` | `20.08` | 逐头 VJP 解蔽 Head 1（`F_NL = 1.0000`，`D_WH = 2.0140` vs. 池化 `0.0101 / 1.0087`，`5/5`）；`TrainingHealthProbe` `TPR = 1.00, FPR = 0.00`；分块草稿本省 `44.50%` 显存（`134.82 → 74.82 MB`，`rel_max_diff ≤ 2.72×10^{-7}`）；零 SciPy/Torch `runtime` `≤ 5.33×10^{-15}`、3L FP64 RNN/GRU `≤ 3.33×10^{-16}`。*2 项严格逐种子容差（`2/5` MC `D_WH` `1.97` vs. `2.00`；FP32 `abs 2.38×10^{-6}` vs. `10^{-6}`）* | `exp_d5_diagnostics_runtime.json` (`3f6fa7466ab1d14c328c7e1bb46ad01785d48993a93a64132bced6c7e8dd0e90`) |
+
+#### `D1` — 推论 U1.1（正齐次径向锥）与定理 U5（ReLU-ETF 直流梯度跑步机）
+
+**裁决：`CORROBORATED`（`13/13` 门控通过，`0` `KILL`，`87.01 s`，`results/v4_dynamical/exp_d1_u11_u5_dc_treadmill.json`）。**
+
+- **`D1a` —— 正齐次径向锥障碍（推论 U1.1，$r = 4$，$N = 5$）：** 在 $d_{\text{in}} = 4$（解析上限 $\operatorname{Acc}_{\max}^{\text{cone}}(4, 4) = 0.5000$）与 $d_{\text{in}} = 32$（精确 Beta-$\chi^2$ 环境标尺上限 $\operatorname{Acc}_{\max}^{\text{cone}}(4, 32) = 0.8916$）上的洁净平衡径向壳层 $\{\|z\|_2^2 \ge \tau_{\text{med}}\}$ 评估无偏置 ReLU MLP（`bias=False`）、有偏置 ReLU MLP（`bias=True`）及 `Pre-RMSNorm ResMLP`，直接复现并解释了 `U1` 的 `0.7976` 缺口：
+
+  | 单元（$r = 4$，$N = 5$） | 解析锥上限 | `Val Acc` (`mean ± sd`) | `x_perp` 扰动 $\Delta$ | 配对 $t$ $p_2$ / MW $p_2$ vs. 无偏置（`胜局`） |
+  | :--- | :---: | :---: | :---: | :---: |
+  | `d_in = 4`: `mlp_unbiased (bias=False)` | `0.5000` | `0.5096 ± 0.0103` | `0.0000 ± 0.0000` | — |
+  | `d_in = 4`: `mlp_biased (bias=True)` | — | **`0.9791 ± 0.0030`** | `0.0000 ± 0.0000` | **`4.12 × 10^{-8}` / `0.00794`**（`5/5`，`+0.4695`） |
+  | `d_in = 4`: `Pre-RMSNorm ResMLP` | — | **`0.9673 ± 0.0061`** | `0.0000 ± 0.0000` | **`5.76 × 10^{-8}` / `0.00794`**（`5/5`，`+0.4577`） |
+  | `d_in = 32`: `mlp_unbiased (bias=False)` | `0.8916` | `0.8309 ± 0.0060` | **`0.2187 ± 0.0065`** | —（较有偏置高 `2.20×` `x_perp` 依赖，$p_t = 3.75\times 10^{-6}$，`5/5`） |
+  | `d_in = 32`: `mlp_biased (bias=True)` | — | **`0.9216 ± 0.0046`** | `0.0992 ± 0.0031` | **`2.21 × 10^{-5}` / `0.0119`**（`5/5`，`+0.0907`） |
+  | `d_in = 32`: `Pre-RMSNorm ResMLP` | — | **`0.9156 ± 0.0111`** | `0.1032 ± 0.0087` | **`1.31 × 10^{-4}` / `0.00794`**（`5/5`，`+0.0847`） |
+
+- **`D1b` —— ReLU-ETF 直流梯度跑步机、`diff_bn` vs. `diff_ln` 对比与 CUDA BF16 抵消（定理 U5，`2,500` 步，$N = 5$）：**
+
+  | 分支（`2,500` 步，$N = 5$） | 步 0 $\|\nabla_{\text{DC}}\|$ | 终态 $\|\mu\|_2$ (`mean ± sd`) | 终态未中心化 `PR` | 门控饱和率 | 信号 $R^2$ (`mean ± sd`) |
+  | :--- | :---: | :---: | :---: | :---: | :---: |
+  | `uncentered_detached_bn_bf16` | `3.16 × 10^{-3}` | `15.91 ± 2.06` | `2.40 ± 0.25` | `0.0172 ± 0.0267` | `0.8522 ± 0.0363` |
+  | `uncentered_detached_bn_fp32` | `3.16 × 10^{-3}` | `17.55 ± 2.83` | `2.23 ± 0.57` | `0.1602 ± 0.2228` | `0.8198 ± 0.1064` |
+  | **`centered_diff_bn_fp32`** | **`1.08 × 10^{-10}`** | **`1.44 ± 0.15`** | **`8.47 ± 0.50`** | `0.1750 ± 0.0880` | `0.9199 ± 0.0207` |
+  | **`centered_diff_ln_fp32`** | **`2.58 × 10^{-10}`** | `15.20 ± 1.23` | `5.79 ± 0.45` | **`0.0000 ± 0.0000`** | **`0.9525 ± 0.0061`** |
+
+  相较于 `uncentered_detached_bn_fp32`，`centered_diff_bn_fp32` 彻底湮灭步 0 直流梯度（`1.08 × 10^{-10}` vs. `3.16 × 10^{-3}`），将 $\|\mu\|_2$ 削减 `-16.12`（`5/5`，$p_t = 2.44\times 10^{-4}$，$p_{\text{mw}} = 0.00794$），将未中心化 `PR` 提升 `3.80×`（`+6.24`，`5/5`，$p_t = 1.07\times 10^{-4}$，$p_{\text{mw}} = 0.00794$），并将信号 $R^2$ 提升 `+0.1001`（`5/5`，$p_{\text{mw}} = 0.0317$，$p_t = 0.0629$；较 `detached_bn_bf16` 提升 `+0.0677`，`5/5`，$p_t = 0.00693$，$p_{\text{mw}} = 0.0159$）。值得注意的是，**`diff_bn` vs. `diff_ln` 对比**精确印证了定理 U5(3) 的代数投影几何：`diff_bn` 沿批维度中心化每一通道（保持 $\|\mu\|_2 = 1.44$ 并最大化未中心化 `PR = 8.47`），而 `diff_ln` 湮灭统一通道和模态 $\mathbf{1}_d^\top \mu = 0$（在 `5/5` 种子上将统一门控饱和率压至精确 `0.0000`，取得最高信号 $R^2 = 0.9525$ 及 `PR = 5.79`，较截断 FP32 `+3.57`，$p_t = 7.17\times 10^{-4}$，`5/5`），同时允许零和的逐通道偏移（$\|\mu\|_2 = 15.20$）。最后，在 $\mu \in \{0.5, 4, 16, 64, 128, 256, 512\}$ 上的受控 CUDA 抵消扫描证实了定理 U5(2) 的灾难性 BF16 悬崖：BF16 相对中心化误差自 `0.00186`（$\mu = 0.5$）攀升至 **`0.2279`**（$\mu = 128$）、**`0.4504`**（$\mu = 256$）与 **`0.7376`**（$\mu = 512$），对比 FP32 的 `4.45 × 10^{-8} → 6.97 × 10^{-6} → 2.54 × 10^{-5}`。
+
+![图 9：推论 U1.1 正齐次径向锥障碍、定理 U5 直流梯度跑步机与 CUDA BF16 抵消悬崖](figures/fig9_u5_dc_treadmill_and_radial.png)
+
+#### `D2` — 定理 U6（有状态循环因果前置线性 Active-PR Haar 零分布与 Crouzeix 收缩）
+
+**裁决：`CORROBORATED`（`12/12` 门控通过，`0` `KILL`，`255.68 s`，`results/v4_dynamical/exp_d2_u6_recurrent_crouzeix.json`）。**
+
+- **`D2a` —— 有状态循环因果前置线性 Active-PR Haar 与同算子自由概率审计（定理 U6(a)–(b)，`SmallRecurrentTrunk`，$N = 5$）：** 划分为三个严格同口径、同算子且同分母的对照模块：
+  - *`D2a(i)` —— 因果前置线性 Active-PR Haar（`pr_cond_repcore_localize(..., temporal_mode=True)`，每种子 `36` 个层对槽位 = 共 `180` 个）：* 在未训练 3 层 AR(1) RNN 上，时间常数前置线性 Active-PR Haar 取得 **`0.0 ± 0.0` FP（每种子 `0/36`，跨 `5/5` 种子共 `0/180`）**。在已训练 3 层非线性时空 GRU（线性时间基线彻底失效：`lin_R2 = -0.0260 ± 0.0041`，`[-0.0308, -0.0201]`）上，成对 GRU 取得池化验证准确率 **`0.8907 ± 0.0078`**（`[0.8780, 0.9007]`），且 `temporal_mode=True` 在 `5/5` 种子上全部精确定位 **`k* = 3`**：`Z_cond = [8.94 ± 1.13, 10.49 ± 1.76, 8.99 ± 1.40]`（`Δ_C = [0.1554 ± 0.0082, 0.1872 ± 0.0243, 0.1885 ± 0.0203]`）。
+  - *`D2a(ii)` —— 同算子各向异性自由概率失效（`grassmann_proj_mean`，每种子 `9` 个 `(group, layer)` 分解 = 共 `45` 个矩阵；$d_{\text{in}} = 16, d_{\text{eff}} = 6, r = 4, M = 4, n_{\text{null}} = 24$）：* 名义纵横比 $\alpha_{\text{nom}} = 0.25$ 给出 $\lambda_+^{\text{free}}(4, 0.25) = 0.7500$，而真实有效纵横比 $\alpha_{\text{eff}} = 4/6 = 0.6667$ 将 $\lambda_+^{\text{free}}(4, 0.6667)$ 推高至 `0.9916`，并将活跃子空间有限 $d$ 经验 Haar 均值推高至 $\hat{\mu}_{\text{Haar}} = 0.9608 \pm 0.0013$（$\hat{\sigma}_{\text{Haar}} = 0.0272$），产生严格正偏差 **`Δ_Haar-free = +0.2108 ± 0.0013`**（`[+0.2095, +0.2126]`）。在**完全相同的 `9` 个分解/种子（共 `45` 个矩阵）**上：名义 $\lambda_+^{\text{free}} = 0.7500$ 硬阈值触发 **`23.40 ± 1.14` 个特征值 FP/种子（`[22, 23, 24, 25, 23]`，共 `117` 个，`45/45` 矩阵）**，对比活跃子空间有限 $d$ Haar 的 **`0.00 ± 0.00` FP（`0/45` 矩阵）**——有效同算子配对检验：`n = 5` 种子（`Δ = -23.40`，`5/5`，$p_t = 1.35\times 10^{-6}$，$p_{\text{mw}} = 0.00729$）与 `n = 45` 矩阵（`Δ = -2.60`，`45/45`，$p_t = 7.20\times 10^{-34}$，$p_{\text{mw}} = 5.11\times 10^{-19}$）。
+  - *`D2a(iii)` —— 独立 `9`-矩阵驱动互协方差诊断（`W_eff = H_l^T X / N`，每种子 `9` 个矩阵 / `144` 个特征值；不含 `/36` 标签与跨分母检验）：* 在朴素驱动矩阵 `H_l^T X / N` 上运行静态 `grassmann_proj_mean` 会触发 **`34.80 ± 0.84`** 个 Voiculescu 尖峰（`[36, 34, 35, 34, 35]`）与 **`43.40 ± 0.89`** 个静态 Haar `r_hat` 尖峰（`[42, 44, 44, 43, 44]`，`Δ_static-free = -0.0670 ± 0.0021`），证实共享输入协方差 $\operatorname{Cov}(X)$ 在两种阈值下均混淆静态 `H_l^T X`，并阐明为何有状态 RNN 必须采用定理 U6(a) 的前置线性因果旋转。
+- **`D2b` —— 非正规 Crouzeix–Palencia 稳定性审计（定理 U6(c)，`dim = 16`，$N = 5$）：**
+
+  | 耦合体制（`dim = 16`，$N = 5$） | 特征值稳定性 | Crouzeix 诊断 (`mean ± sd`) | Henrici 偏离度 | 瞬态峰值增益 | 警报率（`TPR` / `FPR`） |
+  | :--- | :---: | :---: | :---: | :---: | :---: |
+  | 连续非正规（`G`） | $\alpha(G) = -0.25$（稳定） | $\alpha_W(G) = \mathbf{+3.6819 \pm 8.9\times 10^{-16}}$ | `15.4919` | **`1.1856 × 10^{17}`** | **`100%`（`5/5` TPR）** |
+  | 连续正规对照 | $\alpha(G) = -0.25$（稳定） | $\alpha_W(G) = -0.2500 \pm 0.0$ | `≤ 3.94 × 10^{-8}` | `1.0000 ± 0.0` | **`0%`（`0/5` FPR）** |
+  | 离散非正规（`A`） | $\rho(A) = 0.85$（稳定） | $\|A\|_2 = \mathbf{2.0409}$，$w(A) = \mathbf{2.0296}$ | `4.6476` | **`8.9514 × 10^{11}`** | **`100%`（`5/5` TPR）** |
+  | 离散正规对照 | $\rho(A) = 0.85$（稳定） | $\|A\|_2 = 0.8500$，$w(A) = 0.8500$ | `0.0000` | `1.0000 ± 0.0` | **`0%`（`0/5` FPR）** |
+
+  *数值伪谱注记（Trefethen–Embree [127]）：* 使用稠密 float64 Haar 正交矩阵 $Q G Q^\top$ 旋转 `16 × 16` 上三角类 Jordan 块时，$O(\varepsilon_{\text{mach}})$ 舍入误差落入其 $O(\varepsilon_{\text{mach}}^{1/16})$ 伪谱内部，导致算出的连续特征值从 `-0.25` 漂移至 `+0.1115..+0.1453`（离散 `0.85` 漂移至 `0.9530..0.9756`）——这正是 [127] 的直接数值显现。因此 `D2b` 采用精确带符号置换基相似变换（`exact_signed_permutation`），使特征值稳定性保持至机器精度，同时由 `diagnose_recurrent_stability` 干净地分离出非正规瞬态爆发。
+
+#### `D3` — 定理 U7（开放式多代生态自然早停、阶数–敏感性与三重门控）
+
+**裁决：`CORROBORATED`（`10/10` 门控通过，`0` `KILL`，`48.49 s`，`results/v4_dynamical/exp_d3_u7_open_ecology.json`）。**
+
+- **开放式多代发现与阶数–敏感性递增（定理 U7(a)–(b)，$N = 5$）：** 递归正交残差提取在 `5/5` 种子上发现精确真值秩 `r_new = [4, 2, 2, 0]`，在 **`Gen-3` 自然以 `0` 个虚假核心停机（`5/5`）**；同时 Wiener–Hermite 粗糙度 $\mathcal{D}_{\text{WH}}$ 与 Ornstein–Uhlenbeck 翻转率（$\rho_{\text{OU}} = 0.95$，Borell 下界 $\frac{1}{\pi}\arccos(0.95) = 0.1011$ [121, 126]）在 `5/5` 种子上跨 `Gen-0 → Gen-1 → Gen-2` 严格单调攀升：
+
+  | 代数 | `r_new`（`5/5`） | `Z_max` (`mean ± sd`) | `top_ev` / `null_mu` (`λ_+^free`) | 子空间 `ov` | 跨代 `ortho_max` | `D_WH` (`mean ± sd`) | OU 翻转率（$\rho = 0.95$） |
+  | :-: | :-: | :---: | :---: | :---: | :---: | :---: | :---: |
+  | **`Gen-0`** | `4` | `11.61 ± 1.48` | `0.9994 / 0.6549` (`0.7017`) | **`0.9992 ± 0.0002`** | `0.00` | `0.9967 ± 0.0119` | `0.1019 ± 0.0006` |
+  | **`Gen-1`** | `2` | `11.90 ± 1.00` | `0.9980 / 0.6013` (`0.6597`) | **`0.9963 ± 0.0010`** | `2.42 × 10^{-16}` | `2.0496 ± 0.0772` | `0.1826 ± 0.0015` |
+  | **`Gen-2`** | `2` | `12.61 ± 2.25` | `0.9962 / 0.5903` (`0.6469`) | **`0.9948 ± 0.0006`** | `2.41 × 10^{-16}` | `3.0684 ± 0.2229` | `0.2462 ± 0.0007` |
+  | **`Gen-3`** | **`0`（停机）** | `0.27 ± 1.06` | `0.5173 / 0.5060` (`0.5699`) | — | — | — | — |
+
+  每一级跃升在 `5/5` 种子上均显著：`D_WH` 递增 `+1.0529`（`Gen-1 vs. 0`，$p_t = 4.85\times 10^{-6}$，$p_{\text{mw}} = 0.00794$）与 `+1.0188`（`Gen-2 vs. 1`，$p_t = 1.06\times 10^{-3}$，$p_{\text{mw}} = 0.00794$），OU 翻转率上升 `+0.0807`（$p_t = 6.92\times 10^{-9}$）与 `+0.0636`（$p_t = 1.39\times 10^{-8}$），且全部四代的经验偏差 `discrepancy_haar_minus_free` 均落于 `[-0.0639, -0.0469]`。
+
+- **三重门控准入分离（定理 U7(c)，$N = 5$）：** 全部三个候选核心均通过门控 1（统计 Haar 零分布 `5/5`），证明单靠统计对齐并不足够；门控 2 与门控 3 在 `5/5` 种子上干净地准入鲁棒结构，同时拒绝冲突干扰项与高频脆弱伪影：
+
+  | 候选核心（$N = 5$） | 门控 1 (Haar) | 门控 2 (Zero + Flip) | 门控 3 (敏感性) | 准入 | $\Delta_{\text{zero}}$ (`mean ± sd`) | $\Delta_{\text{flip}}$ (`mean ± sd`) | $\Delta_{\text{flip}} / \Delta_{\text{zero}}$ | $\mathcal{S}_{\text{pert}}$ (`mean ± sd`) |
+  | :--- | :-: | :-: | :-: | :-: | :---: | :---: | :---: | :---: |
+  | **`Core_A_Robust`** | `5/5` | `5/5` | `5/5` | **`5/5`** | **`1.0096 ± 0.0614`** | **`4.0384 ± 0.2454`** | **`4.0000 ± 3.8×10^{-15}`** | `1.9704 ± 0.1044` |
+  | **`Core_B_Conflicting`** | `5/5` | **`0/5`** | `5/5` | **`0/5`** | `-8.91 × 10^{-32}` | `1.47 × 10^{-31}` | — | `1.9502 ± 0.1509` |
+  | **`Core_C_BrittleHF`** | `5/5` | **`0/5`** | **`0/5`** | **`0/5`** | `0.0112 ± 0.0001` | `0.0446 ± 0.0003` | `4.0000 ± 4.6×10^{-15}` | **`24.94 ± 1.33`** |
+
+![图 10：定理 U6 有状态 RNN 因果 Haar 零分布与 Crouzeix 非正规放大，及定理 U7 开放式多代早停与三重门控准入](figures/fig10_u6_u7_recurrent_crouzeix_ecology.png)
+
+#### `D4` — 定理 U8（极小极大注水公平配额、零泄漏冻结 ETF、$P_\perp$ 反馈与单主干蒸馏）
+
+**裁决：`PARTIAL`（`13/15` 门控通过，`0` `KILL`，`31.85 s`，`results/v4_dynamical/exp_d4_u8_fair_quota_distill.json`）。**
+
+- **`D4a` —— 尾部家族饥饿对比极小极大注水公平配额（定理 U8(a)–(b)，$d_{\text{in}} = 32, R_{\max} = 12$，4 个重叠家族，$N = 5$）：** 顺序 Gram–Schmidt 在前导家族上耗尽 `12` 维预算（`[1.0000, 1.0000, 0.8833, 6.39 × 10^{-32}]`），将家族 4 彻底饿死（`min_cap = 6.39 × 10^{-32} ± 1.40 × 10^{-32}`）。`allocate_family_quotas` 在 `5/5` 种子上分配精确公平配额 `[3, 3, 3, 3]`，将逐家族能量捕获提升至 `[0.9849, 0.9873, 0.9897, 0.9828]`（**`min_cap = 0.9828 ± 1.36 × 10^{-16}`**，`Δ = +0.9828`，`5/5`，$p_t = 8.79\times 10^{-65}$，$p_{\text{mw}} = 0.0117$）。
+- **`D4b` —— 冻结 `CenteredETFBlock` 锁定与 `wd_perp` 扫描（定理 U8(c)(i)，$N = 5$）：**
+
+  | 分支（`CenteredETFBlock`，$N = 5$） | `Val Acc` | `intrusion_f32` | `intrusion_f64` | `core_leak` | `core_drift_fro` | `d_cone` | $\|W_\perp\|_F$ |
+  | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+  | `frozen_biasF (wd_perp = 0.000)` | `0.9305 ± 0.0066` | `1.11 × 10^{-7}` | `4.27 × 10^{-16}` | `2.33 × 10^{-8}` | **`0.00`** | `4.44 × 10^{-17}` | `4.96 ± 0.14` |
+  | `frozen_biasF (wd_perp = 0.015)` | `0.9305 ± 0.0073` | `9.70 × 10^{-8}` | `4.27 × 10^{-16}` | `2.33 × 10^{-8}` | **`0.00`** | `4.44 × 10^{-17}` | `4.85 ± 0.12` |
+  | `frozen_biasF (wd_perp = 0.050)` | `0.9316 ± 0.0064` | `1.01 × 10^{-7}` | `4.11 × 10^{-16}` | `2.33 × 10^{-8}` | **`0.00`** | `4.44 × 10^{-17}` | `4.64 ± 0.12` |
+  | `frozen_biasF (wd_perp = 0.300)` | **`0.9332 ± 0.0089`** | `8.14 × 10^{-8}` | `2.77 × 10^{-16}` | `2.33 × 10^{-8}` | **`0.00`** | `4.44 × 10^{-17}` | `3.50 ± 0.10` |
+  | `unfrozen_biasT (wd_perp = 0.015)` | `0.9233 ± 0.0067` | `1.12 × 10^{-7}` | `4.36 × 10^{-16}` | **`0.3630 ± 0.0169`** | **`3.80 ± 0.26`** | **`0.0674 ± 0.0106`** | `5.04 ± 0.15` |
+
+  相较于 `unfrozen_biasT (wd_perp = 0.015)`，`frozen_biasF (wd_perp = 0.015)` 彻底消除核心泄漏（`Δ = -0.3630`，`5/5`，$p_t = 1.14\times 10^{-6}$，$p_{\text{mw}} = 0.00794$）与锥形失真（`Δ = -0.0674`，`5/5`，$p_t = 1.43\times 10^{-4}$，$p_{\text{mw}} = 0.00970$），同时保持准确率（`+0.0072`，`4/5`，$p_t = 0.113$）及随 `wd_perp` 平滑单调的 $\|W_\perp\|_F$ 控制（`4.96 → 3.50`）。
+- **`D4c` 与 `D4d` —— $P_\perp$ 敏感度反馈、单主干蒸馏与 FP64 流式等价性（定理 U8(c)(ii)–(iii)，$N = 5$）：** `extract_orthogonal_sensitivity` 以 **`ov = 0.9951 ± 0.0012`**（`[0.9934, 0.9965]`）与精确核心正交性 **`ortho_fro = 1.49 × 10^{-16} ± 3.70 × 10^{-17}`**（`max 1.97 × 10^{-16} < 10^{-12}`）恢复缺失正交概念。`distill_to_single_trunk` 达成 **`distill_r2 = 0.9697 ± 0.0011`**（`[0.9682, 0.9707]`），真实 `verify_round_trip` 指标为 **`delta_func = 0.0303 ± 0.0011`**、**`ov_u0 = 0.8807 ± 0.1170`**、**`delta_sub = 0.4479 ± 0.2178`**、**`delta_cone = 0.0049 ± 0.0030`**、**`composite_c025 = 0.4491 ± 0.2176`**，且纯 NumPy FP64 流式/分块等价误差为 **`0.00`**（`5/5` 通过）。
+- *诚实的 `D4` `PARTIAL` 披露（`13/15` 门控，`0` `KILL`）：* 恰有两项 float64 精度门控（`frozen_intrusion_lt_1e12_all`、`frozen_core_leak_exact_zero_all`）未通过，其唯一原因是 PyTorch `CenteredETFBlock` 以 FP32 存储 `U_0` 与 `W_perp`，产生 $O(\varepsilon_{\text{f32}})$ 缓冲区量化下界：`core_leak_f32` 均值 `2.33 × 10^{-8}` / 最大 `2.44 × 10^{-8}`（**低于 `10^{-6}` `KILL` 界线 `41×`**），与 `wd = 0.015` 处的 `intr_f32` 均值 `9.70 × 10^{-8}` / 最大 `1.11 × 10^{-7}`（`wd = 0.000` 时全扫描最大 `1.29 × 10^{-7}`）清晰区分。代数 float64 投影（`intrusion_f64 ≤ 4.72 × 10^{-16}` 通过）与精确冻结权重不变性（`core_drift_fro = 0.00`、`d_cone ≤ 5.55 × 10^{-17}` 通过）均在 FP32 存储舍入极限内证实定理 U8(c)。
+
+#### `D5` — `v1.1.0` 诊断算子与零依赖运行时验证
+
+**裁决：`PARTIAL`（`9/11` 门控通过，`0` `KILL`，`20.08 s`，`results/v4_dynamical/exp_d5_diagnostics_runtime.json`）。**
+
+- **`D5a` —— 逐头标量 VJP 解蔽（`fast_vjp_m4_bending(..., per_head=True)`，$N = 5$）：** 在配对高方差线性 Head 0 与小方差二次 Head 1 的双头模型上，池化 VJP 完全掩盖了 Head 1（`pooled F_NL = 0.0101 ± 0.0181`，`D_WH = 1.0087 ± 0.0327`；Head 0 `F_NL = 0.0098 ± 0.0178`，`D_WH = 1.0079 ± 0.0327`）。启用 `per_head=True` 果断解蔽 Head 1：**`F_NL = 1.0000 ± 0.0000`**（`Δ = +0.9899`，`5/5`，$p_t = 2.68\times 10^{-8}$，$p_{\text{mw}} = 0.00669$）与 **`D_WH = 2.0140 ± 0.0425`**（`Δ = +1.0053`，`5/5`，$p_t = 1.60\times 10^{-7}$，$p_{\text{mw}} = 0.00794$）。
+- **`D5b` —— 早期快速失败探针 `TrainingHealthProbe`（$N = 5$）：** 达成 **`TPR = 1.0000`**（`5/5` 不稳定训练被早期拦截）与 **`FPR = 0.0000`**（`0/5` 健康训练误报）。
+- **`D5c` —— 分块 `MultiModelOutlineScratchpad` 流式执行（`N = 65,536`，`chunk_size = 2,048`，`allow_tf32 = False`，$N = 5$）：** 峰值 CUDA 显存分配从 `134.82 MB` 降至 `74.82 MB`（**`-60.00 MB` / `44.50%` 峰值显存节省**，`5/5`，$p_{\text{mw}} = 0.00398$），最大相对输出误差为 **`2.50 × 10^{-7} ± 1.82 × 10^{-8}`**（`max 2.72 × 10^{-7} < 10^{-6}` 通过），最大绝对误差为 `2.05 × 10^{-6} ± 2.13 × 10^{-7}`（`|y|_max = 8.94` 时 `max 2.38 × 10^{-6}`）。
+- **`D5d` —— 零依赖 `small_matrix_rmt.runtime` 验证（$N = 5$）：** 纯 Python/NumPy 统计例程（`reg_incomplete_beta`、单样本/配对/Welch `student_t_test`、精确与结修正 `mann_whitney_u`）与 `scipy.stats` 的全局最大误差为 **`5.33 × 10^{-15}`**（`≤ 10^{-10}` 通过）。纯 NumPy FP64 3 层 `d = 64` `SmallRecurrentTrunk`（`GRU` 与 `RNN`）与 PyTorch FP64 及逐步/分块流式推理的全局最大误差为 **`3.33 × 10^{-16}`**（`≤ 10^{-12}` 通过）。子进程导入隔离测试（`blocked` 与 `clean`）均以 `returncode = 0` 退出且 `torch = False, scipy = False`。
+- *诚实的 `D5` `PARTIAL` 披露（`9/11` 门控，`0` `KILL`）：* 两项严格逐种子门控以微弱幅度未过且零 `KILL` 触发：(1) 在 Head 1 的纯二次目标（精确总体 $\mathcal{D}_{\text{WH}} = 2.0000$）上，有限探针蒙特卡洛方差在 `2/5` 种子上给出 `1.9706` 与 `1.9721`（均值 `2.0140`），距硬性逐种子 `>= 2.00` 下限差 `0.0294`（`per_head_h1_dwh_ge_200_all`）；(2) 在 `D5c` 中，原始 FP32 cuBLAS 分块产生 1–2 个 ULP 误差（`|y|_max = 8.94` 时 `max_diff = 2.38 × 10^{-6}`），未过硬性 `abs < 10^{-6}`（`chunked_max_diff_lt_1e6_all`），同时干净通过 `rel_max_diff ≤ 2.72 × 10^{-7} < 10^{-6}`。
+
+![图 11：定理 U8 极小极大注水公平配额、零泄漏补空间 + 蒸馏保真度，及 D5 逐头 VJP / 分块草稿本工具链](figures/fig11_u8_fair_quota_distill_tooling.png)
 
 ---
 
-## 6. 面向 Part 4 的未来路线图：概念生态与集体涌现（形式化猜想 U4）
+## 5. 概念级权重空间编程（`small_matrix_rmt v1.1.0`）
 
-尽管 `v1.0.0` 已闭合单概念与成对组合环路（$\Theta/\mathcal{G} \leftrightarrow \mathcal{I} \leftrightarrow \mathcal{E} \leftrightarrow \oplus_{\text{ETF}}$），将权重空间编程扩展至自主多代概念库仍会引出一种全新的集体现象：**迭代概念派生有向无环图（DAG）** $A + B \to C \to \{D, E\} \to \cdots$，其中派生概念自身又作为更高阶派生的输入。
+### 5.1 极简五子包架构（PEP 562 延迟加载、零冗余）
 
-在派生深度 $g$ 处定义三个规范不变的宏观序参量：
+发行版 `v1.1.0` 将 `v1.0.0` 的零重复 MIT 协议软件包扩展为**五大高内聚子包**，并采用 PEP 562 `__getattr__` 顶层延迟加载（对全部 `v1.0.0` 导入及薄垫片 `concept_extraction` 与 `concept_instantiation` 保持 100% 向后兼容）：
+
+- **`small_matrix_rmt.diagnostics`：** `adapters`（`SmallMLP`、`SmallResMLP`、`SmallTransformer`、`SmallViT`、`SmallCharGPT`、**`SmallRecurrentTrunk`** [与 `NumpyFP64RecurrentTrunk.from_state_dict_numpy` 一一对齐]、`match_all_parameter_norms`）、`gauge`（定理 3a–3d）、`metrics`（`compute_matrix_m1` 中返回完整降序 `sv / s_med / s1_over_smed` 的 $\mathcal{M}_1\text{--}\mathcal{M}_4$、$\mathcal{D}_{\text{WH}}$、`S_struct`、**`diagnose_recurrent_stability`** [定理 U6(c)]、**`TrainingHealthProbe`**）、`concept`（`Z_core`、`Probe-CKA`、拉回重叠度）、`lora`（定理 3f $GL(r)$ 规范化与 `C_LoRA`）以及 `scalability`（勾股型 Hutch++ 与支持 **`per_head: bool = False`** 标量头解蔽的推论 U3.1 `fast_vjp_m4_bending`）。
+- **`small_matrix_rmt.extraction`：** 引擎 A（支持 **`r_list="gd_sv15"`** 交叉校验与 **`lambda_plus_free` / `discrepancy_haar_minus_free`** 的 `grassmann_proj_mean`、`grassmann_spec_gram`、`free_prob_bulk_edge`）、定理 E2e（`zero_diag_off_gram_overlap`、`zero_diag_trace_gram_overlap`、`compute_transformer_pullbacks`）、引擎 B 与深度定位（`ProjectedTrunkMLP`、`adaptive_probe_sigma`、`repcore_maxvar_cca`、`repcore_proj`、`repcore_distill`、支持有状态 RNN 时间常数前置线性 Active-PR Haar 校准 **`temporal_mode: bool = False`** 的 `pr_cond_repcore_localize`）以及组合算子（直接集成入 `compose_direct_sum_2r(..., quotas=None, max_total_rank=None, sv_list=None)` 的 **`allocate_family_quotas`**、`compose_grassmann_etf`、`chordal_welch_bound`）。
+- **`small_matrix_rmt.instantiation`：** 具备严格三方不交切分的原语 I–III 生成器（Bugfix #1 `n_few=0` 安全）、方向 A 对称中心匹配算子（`select_onebit_quotient`、`median_sign_1bit_target`、`pairwise_rank_1bit_loss`、`angular_sector_1bit_target` [含 `"chirality"` 模式]、`cyclic_parity_1bit_target`）、几何核心构建器（`build_geometry_core`、`compute_cone_metrics`）、**`CenteredETFBlock`**（即插即用定理 U5 + U8(c) 冻结 `bias=False` ETF + 精确 $\sigma_i/\sqrt{2\pi}$ 中心化 + `diff_bn`/`diff_ln` + $W_\perp P_\perp$ 补空间 + `recalibrate_two_pass` + `split_optimizer_param_groups`）、**`extract_orthogonal_sensitivity`**（$P_\perp$ 输入梯度 SVD）以及精确往返缺陷度量（`compute_round_trip_defect`，含 Bugfix #2 精确 $(\sqrt{2}, 2-1/r)$ 零核心边界）。
+- **`small_matrix_rmt.programming`：** 高层**概念级权重空间编程**原语——`ConceptCore`、`LayerResidualBypass`、`ResidualScratchpad`、`OutlineScratchpadModel`、`MultiModelOutlineScratchpad`（`encode` 内支持 **`chunk_size`** 微批流式执行）/ `compile_multimodel_outline_scratchpad`、`procrustes_align_frame`（升级确定性正对角线 QR 与 `min_sv_tol` 退化保护）、`compose_lora_tsv_polar`、**`triple_gate_admit`**（定理 U7(c)）、**`distill_to_single_trunk`**（定理 U8(c)）、`ConceptProgram`（暴露 `admit_candidate` 与 `distill_trunk`）、`compile_program` 以及 `verify_round_trip`。
+- **`small_matrix_rmt.runtime`（零 `torch`、零 `scipy` —— 纯标准库 + NumPy）：** 自包含生产级推理与统计引擎（`reg_incomplete_beta`、`student_t_test`、`mann_whitney_u`、`exact_signed_auroc`、`NumpyFP64MLP`、`NumpyFP64RecurrentTrunk`、`verify_streaming_fp64_equivalence`），经由根模块 PEP 562 延迟分发可在零 `torch`、零 `scipy` 环境下直接导入。
+- **安全 `weights_only=True` CLI（`small-matrix-rmt`）：** 七大子命令——`diagnose`、`compare`、`instantiate`、`extract`、`compose`、`program` 与 `benchmark`——默认严格通过 `torch.load(..., weights_only=True)` 加载检查点（仅对完全受信任的旧版模块显式添加 `--unsafe-pickle`），并对 pickle 模块拒绝、文件缺失与畸形 JSON 统一输出单行可操作的 stderr 诊断并以退出码 `2` 优雅退出。
+
+### 5.2 10 条操作准则手册（`v1.1.0`）
+
+| # | 操作准则 | 数学依据 | 对应 `small_matrix_rmt v1.1.0` API |
+| :-: | :--- | :--- | :--- |
+| **1** | **将 1-bit 零面 $\mathcal{H}_0$ 匹配至 $G_{\text{noise}}$；对径向目标启用 `bias=True` 或残差跳连** | 定理 U1 + **推论 U1.1** | `select_onebit_quotient(...)`; `SmallMLP(..., bias=True)` / `SmallResMLP` |
+| **2** | **对 ReLU-ETF 执行 $\sigma_i/\sqrt{2\pi}$ 中心化并保持归一化统计量可微（`diff_bn`/`diff_ln`）** | **定理 U5** | `CenteredETFBlock(..., center_relu=True, norm_mode="diff_bn")` |
+| **3** | **将低秩读出与归一化保持在 FP32；在深度/权重锁定后执行两遍重校准** | **定理 U5(2)–(3)** | `CenteredETFBlock.recalibrate_two_pass(batches)` + FP32 读出头 |
+| **4** | **使用时间常数前置线性 Active-PR Haar 零分布（`n_null >= 24`）+ `0 FP` 未训练对照作为循环/SSM 发现门控（绝不单独依赖 $\lambda_+^{\text{free}}$）** | **定理 U6(a)–(b)** | `pr_cond_repcore_localize(..., temporal_mode=True, n_null=24)` + `discrepancy_haar_minus_free` |
+| **5** | **用 Crouzeix 数值域收缩（$\alpha_W(G) < 0$ / $\|A\|_2 < 1$）审计循环/SSM 耦合矩阵，绝不只看特征值** | **定理 U6(c)** | `diagnose_recurrent_stability(mat, mode="continuous"\|"discrete")` |
+| **6** | **执行三重门控准入（Haar $\wedge$ 零消融+符号翻转消融 $\wedge$ 敏感性上限），让有限容量生态自然停机** | **定理 U7(a)–(c)** | `triple_gate_admit(...)` / `ConceptProgram.admit_candidate(...)` |
+| **7** | **在跨家族正交化前采用极小极大注水公平配额分配多家族秩预算** | **定理 U8(a)–(b)** | `allocate_family_quotas(...)` / `compose_direct_sum_2r(..., max_total_rank=R)` |
+| **8** | **锁定冻结 ETF（`bias=False, requires_grad=False`），经 $W_\perp P_\perp$ 与专属 `wd_perp` 路由新概念，并借 $P_\perp$ 敏感度反馈回收缺失概念** | **定理 U8(c)(i)–(ii)** | `CenteredETFBlock(..., freeze_etf=True, use_etf_bias=False)`, `split_optimizer_param_groups(wd_base, wd_perp)`, `extract_orthogonal_sensitivity(...)` |
+| **9** | **采用微批分块将多教师 `OutlineScratchpad` 蒸馏为单推理主干，并校验 FP64 流式等价性（`< 1e-12`）** | **定理 U8(c)(iii)** | `distill_to_single_trunk(...)`, `MultiModelOutlineScratchpad.encode(..., chunk_size=...)`, `runtime.verify_streaming_fp64_equivalence(...)` |
+| **10** | **监控逐头标量 VJP 与早期训练健康探针（`TrainingHealthProbe`）；以 `"gd_sv15"` 与正对角线 Procrustes 交叉校验秩** | 推论 U3.1 + **定理 U5/U8** | `fast_vjp_m4_bending(..., per_head=True)`, `TrainingHealthProbe`, `grassmann_proj_mean(..., r_list="gd_sv15")`, `procrustes_align_frame(...)` |
+
+---
+
+## 6. 开放式多代概念生态（定理 U7 与实证验证）
+
+在 `v1.0.0` 中，将权重空间编程扩展至自主多代概念库——**迭代概念派生有向无环图（DAG）** $A + B \to C \to \{D, E\} \to \cdots$——被表述为**形式化猜想 U4**，由派生深度 $g$ 处的三个规范不变宏观序参量刻画：
 1. **祖先回溯缺陷（Ancestor Retraction Defect）：** $\Delta_{\text{sub}}^{(g)} := \frac{1}{\sqrt{r_0}}\|\Pi_{\mathcal{S}_g^{\text{anc}}} - \Pi_{\mathcal{S}_0}\|_F \in [0, \sqrt{2}]$。
 2. **容量—粗糙度态（Capacity–Roughness State）：** $(\rho_{\text{lin}}^{(g)}, k_{\text{eff}}^{(g)}, \mathcal{D}_{\text{WH}}^{(g)})$，联合刻画活跃叠加负载 $\rho_{\text{lin}}^{(g)} = K_g r / d$、`PR-CondRepCore` 定位的回路深度 $k_{\text{eff}}^{(g)}$ 及 Wiener–Hermite Dirichlet 粗糙度 $\mathcal{D}_{\text{WH}}^{(g)}$。
 3. **条件残差创新比（Conditional Residual Innovation Ratio）：** $\eta_{\text{res}}^{(g)} := \|\Psi_{g\perp}\|_F^2 / \|\Psi_g\|_F^2 \in [0, 1]$。
 
-**形式化猜想 U4（概念生态的三大集体相）。** *随着派生深度 $g$、负载 $\rho_{\text{lin}}^{(g)}$ 及非线性组合阶数的增加，迭代概念派生树将经历两次宏观相变，分隔出三个相区：*
-- **相 I —— 相干涌现（可逆概念树）：** $\rho_{\text{lin}}^{(g)} \le 1$，$\mathcal{D}_{\text{WH}}^{(g)} = O(k_{\text{eff}}^{(g)})$，且锚定收缩条件 `(H-Cont)` 成立（$c_0 < \Delta_{\text{emp}} - 2\delta_{\max}$）。祖先概念 $(A, B)$ 可经由 `ETF 轮廓核心 ⊕ 对齐残差草稿本` 在后代 $(C, D, E)$ 中保持无损可寻址性（$\Delta_{\text{sub}}^{(g)} \le \varepsilon_\infty / (1-\rho_{\text{con}})$），且具备精确的 `PR-CondRepCore` 深度分辨率。
-- **相 II —— 受阻派生（部分/叠加可逆性）：** $1 < \rho_{\text{lin}}^{(g)} \le \rho_{\text{crit}} \approx 2$ 或处于中等非线性混合区（$\operatorname{Leap}(\mathcal{F}_g) \in \{2, 3\}$ 且无草稿本解耦）。稀疏激活线性后代在互相关/RIP 区间内仍可经 $\ell_1$ 基追踪恢复（定理 U2a），而稠密同时派生除非通过定理 U3 解耦，否则将撞上 `0 dB` Welch 信噪比壁垒（$\operatorname{SNR} = 1/(\rho_{\text{lin}}-1)$）与单切口谱坍塌。
-- **相 III —— 普适性 / 强混沌（不可逆祖先擦除）：** $\rho_{\text{lin}}^{(g)} > \rho_{\text{crit}}$、$\mathcal{D}_{\text{WH}}^{(g)} \to \infty$ 或无锚定自噬繁衍（`init = None`, $M = 1$）。祖先子空间发生不可逆混叠（$\Delta_{\text{sub}}^{(g)} \to \sqrt{2}$，`PR-CondRepCore` $Z_{\text{cond}} \to 0$），弛豫至跨不同祖先谱系不可区分的普适随机矩阵/混沌体统计分布。
+发行版 **`v1.1.0`** 将猜想 U4 升级为**定理 U7**（附录 A.22），将三大宏观生态相直接锚定于有限维正交容量守恒与 Ornstein–Uhlenbeck 噪声敏感性 [121, 122, 125, 126]：
+- **相 I —— 相干涌现（可逆、自然早停概念树）：** 冻结 `CenteredETFBlock` 补空间 $W_\perp P_{\perp,<g}$ 内部的正交残差发现服从精确勾股能量收缩（$\mathcal{E}_{\text{rem}}(g+1) < \mathcal{E}_{\text{rem}}(g)$），并在剩余补空间能量跌破有限 $d$ Haar 零分布时于有限代 $G^* \le \lfloor d_{\text{eff}}/r_{\min}\rfloor$ 内自然停机。祖先概念保持无损可寻址性（`||W_perp U0^T||_F = 0`，Procrustes 对齐的 `ResidualScratchpad`）。
+- **相 II —— 受阻派生（阶数–敏感性权衡与三重门控过滤）：** 更高阶的涌现交互具有严格更高的高斯 Dirichlet 敏感性（$\mathcal{D}_{\text{WH}}(f^{(g)}) \ge k > 1$，而 1-bit 线性种子达成 Borell 全局最小翻转率 $\frac{1}{\pi}\arccos(\rho)$ [121, 126]）。因此，单凭统计 Haar 对齐会放行脆弱或与任务冲突的边际核，必须引入**三重门控准入**（Haar $\wedge$ 平衡零消融 + 保范符号翻转反事实消融 $\wedge$ 敏感性上限）以在污染概念库前过滤相 II 伪影。
+- **相 III —— 普适性 / 强混沌（不可逆祖先擦除）：** 超越容量（$\rho_{\text{lin}}^{(g)} > \rho_{\text{crit}}$）、放任无界粗糙度（$\mathcal{D}_{\text{WH}}^{(g)} \to \infty$）或运行无锚定自噬繁衍（`init = None`, $M = 1$）将不可逆地擦除祖先子空间（$\Delta_{\text{sub}}^{(g)} \to \sqrt{2}$，$Z_{\text{cond}} \to 0$）。
 
-**可证伪的反过度嵌套稳定化协议（Part 4 证伪目标）：**
-1. **低秩权重衰减下限：** 将 $\lambda_{\text{wd}}$ 维持在 $[\lambda_{\min}, \lambda_{\max}] \subset \mathcal{W}_{\text{eff}}$ 内，以便在每一代持续收缩正交干扰能量并界定 $\mathcal{D}_{\text{WH}}^{(g)}$。
-2. **锚定多代选择（`M >= M_crit` + `ETF` + Procrustes）：** 要求每个节点具备 $M \ge \lceil (1-\alpha)^{-1}\rceil$ 个独立约束子节点，将第一层重置为规范 `ETF`（$\kappa_2 \equiv 1, \mu_{\text{dead}} \equiv 0$），并对每个挂载的 `ResidualScratchpad` 施加正交 Procrustes 对齐 $Q_g^*$。
-3. **`PR-CondRepCore` 树深度早停门控：** 在首次出现 $Z_{\text{cond}}(k^*+1) \le 2.0$ 或 $\Delta C(k^*+1) \le 0.03$（或残差创新比 $\eta_{\text{res}}^{(k^*+1)}$ 跌破定理 4 全主干输入旋转零分布）的层深度 $k^*$ 处终止概念树嵌套，防止盲目过度嵌套滑入相 III 混沌。
+**实证验证（`D3`，`results/v4_dynamical/exp_d3_u7_open_ecology.json`）：**
+在 `D3`（**`CORROBORATED`**，`10/10` 门控，`0` `KILL`，$N = 5$；§4.5）中，开放递归残差发现直接验证了相 I–II：**相 I** 跨 `Gen-0 → Gen-2` 恢复 `r_new = [4, 2, 2]`（`ov = 0.9992 / 0.9963 / 0.9948`，跨代正交性 `≤ 2.42 × 10^{-16}`）并在 **`Gen-3` 自然停机（`5/5` 种子上 `r_new = 0`，`Z_max = 0.27 ± 1.06`）**；**相 II** 确认 `5/5` 严格阶数–敏感性递增（`D_WH = 0.997 < 2.050 < 3.068`，OU 翻转率 `0.1019 < 0.1826 < 0.2462` 高于 Borell 下界 `0.1011`）以及精确 `5/5` 三重门控分离：准入 `Core_A_Robust`（`Δ_flip / Δ_zero = 4.0000`，`S_pert = 1.97`），同时拒绝通过 Haar 检验的 `Core_B_Conflicting`（`Δ_zero = -8.91 × 10^{-32}`）与 `Core_C_BrittleHF`（`S_pert = 24.94`）。
 
-![图 8：因果顿悟动力学、多代收缩 vs 自繁衍以及猜想 U4 集体生态相区](figures/fig8_dynamics_multigen_and_ecology_roadmap.png)
+**生态稳定化操作协议（已在 `v1.1.0` 落地）：**
+1. **正交富特征窗口权重衰减（`wd_perp`）：** 通过 `CenteredETFBlock.split_optimizer_param_groups(wd_base, wd_perp)` 将补空间衰减与核心衰减解耦，在不饿死真实正交概念的前提下界定 $\mathcal{D}_{\text{WH}}^{(g)}$。
+2. **锚定多代选择（`M >= M_crit` + 冻结 `CenteredETFBlock` + 正对角线 Procrustes）：** 要求每个节点具备 $M \ge \lceil (1-\alpha)^{-1}\rceil$ 个独立约束子节点，将已接受核心冻结在 `bias=False` 的 `CenteredETFBlock` 内，并为多代 `procrustes_align_frame` 配备 `min_sv_tol` 退化保护。
+3. **自然 Haar + 三重门控早停：** 在首个准入 `0` 个三重门控核心的代数自动停止递归扩展（并通过 `PR-CondRepCore` / `temporal_mode=True` 停止层深度扩展），防止盲目过度嵌套滑入相 III 混沌。
+
+![图 8：因果顿悟动力学、多代收缩 vs 自繁衍以及集体生态相变](figures/fig8_dynamics_multigen_and_ecology_roadmap.png)
 
 ---
 
 ## 7. 局限性、效度威胁与归档溯源
 
-我们在正面结论之外着重声明六项具体适用边界：
-1. **Tier-2 物理与架构边界：** Softmax 注意力冗余限制了因果 Transformer 上的单头 `HeadQK` 检测（`V2: 0.665`）；全局 `S_struct_res/trf` 在单层手术池与真实视觉记忆器上失利（`V1`、`V2`、`V4`）；近线性 `F_NL < 0.4044` MLP 会反转 `S_struct`（`V1`、`V7`）；层级内部峰值（`k* >= 2`）仅在冻结核心（`FR`）协议下成立，微调（`FT`）则单调上升至 `Keep All`（`V9`）；单层 `m1_kappa2` 在 $\mathbb{Z}_{17}$ 因果顿悟上与 `z_core_l2` 打平（`V5`）；低数据 $\mathbb{Z}_{23}$ 顿悟上单纯更强权重衰减（`WD_Only`）占据主导（`P3_P3(3b)`）；逐样本干扰平移 $c(x_\perp)$ 击破 `median_sign`/`pairwise_rank`（`U1 PerSampleShift: 0.451/0.497`）；无偏置（`bias=False`）齐次 ReLU MLP 的洁净径向球面分离上限为 `0.7976`（对比 `Pre-RMSNorm ResMLP` 的 `0.9269`，`U1`）；在源类专用 PCA Fashion-MNIST（`U4a` `REFUTED`）上，非退化错阈值 1-bit 对手（`0.8459/0.8467`）在离散二分类标签上与定位 `ConceptProgram`（`0.8427`）打平；而在近正交 `r = 16` Tiny-Shakespeare LoRA 适配器（`C_LoRA_orth = 0.0958`，`U4b` `REFUTED`）上，不交调优 `TaskArith (λ* = 0.50)`（`35.66`）重合 `NaiveAvg`（`35.67`）并与 `TSV_ETF_Polar_tuned`（`34.92`，$p_2 = 0.375$）统计打平。
-2. **不可能性天花板：** 未知乘性缩放下的纯径向概念（定理 U1(2b)）、稠密同时叠加（$s > d$）与带符号瓶颈 ReLU 截断（$b \le 0$，定理 U2(b)）、可交换混杂因子（定理 E2b）、满秩概念（$r = d_{\text{in}}$，定理 E2a）以及未配对 $\mathbb{Z}_p$ 稀疏 DFT 频率多重性（`P3_P6(6c)`）均属刚性代数极限，而非算法缺陷。
-3. **规模范围：** 尽管推论 U3.1 将 $\mathcal{M}_1$ 与 $\mathcal{M}_4$ 诊断清晰扩展至宽度 $d = 1024$（`U3a` CUDA 中位耗时 `73.71 ms`，见 §4.3；且 `M_pop = 8,192` 确认 `M = 256` 有限探针输入采样误差主导输出草图噪声），端到端提取与闭环实验（`U1`–`U4`）目前聚焦于紧凑小矩阵模型（$d \in [16, 64]$）及秩-16 LoRA 适配器；将多模型 `MultiModelOutlineScratchpad` 推广至十亿参数基础模型仍属开放未来工作。
-4. **自适应探针边界：** 权重锚定的 `adaptive_probe_sigma` 可治愈负偏置 $b_1 \ll 0$ 下的死 ReLU 坍塌，但零均值合成高斯探测在缺少输入中心化时无法处理任意非零真实数据均值偏移 $\mu_x \neq 0$。
-5. **可复现性与不可变归档：** 全部 `17` 份 Part 2 与 Part 3 旧版 JSON（`6` 份 Stage 2a + `4` 份 Stage 2b + `7` 份 Part 3 Stage 2）、`6` 份逐字旧版论文（中英文）与 `3` 份逐字旧版 `AUDIT_LOG.md` 文件均以只读形态封存于 [`archive/`](archive/README.md)，附 `17/17` 已核验 64 位十六进制 SHA-256 摘要（`12` 份 Part 1 JSON 保留于 `results/` 原位）。全部 `88` 项 `v1.0.0` 单元测试（`tests/`，纯 CPU 可复现）及 `U1`–`U4` 脚本（`experiments/v3_unified/`）严格执行有限 JSON（`allow_nan=False`）、零硬编码本机路径及 100% 领域中立。
-6. **认识论署名：** 正如页首声明所述，本专著记录了一套 AI 辅助的理论、实验与审计流程；鼓励读者亲自核验附录 A 中的每一条证明，并直接基于 SHA-256 锁定的 JSON 工件与 `AUDIT_LOG.md` 复核每一张数值表格。
+我们在正面结论之外着重声明七项具体适用边界：
+1. **Tier-2 物理与架构边界（`v1.0.0` 不可变 + `v1.1.0` 理论解释）：** Softmax 注意力冗余限制了因果 Transformer 上的单头 `HeadQK` 检测（`V2: 0.665`）；全局 `S_struct_res/trf` 在单层手术池与真实视觉记忆器上失利（`V1`、`V2`、`V4`）；近线性 `F_NL < 0.4044` MLP 会反转 `S_struct`（`V1`、`V7`）；层级内部峰值（`k* >= 2`）仅在冻结核心（`FR`）协议下成立，微调（`FT`）则单调上升至 `Keep All`（`V9`）；单层 `m1_kappa2` 在 $\mathbb{Z}_{17}$ 因果顿悟上与 `z_core_l2` 打平（`V5`）；低数据 $\mathbb{Z}_{23}$ 顿悟上单纯更强权重衰减（`WD_Only`）占据主导（`P3_P3(3b)`）；逐样本干扰平移 $c(x_\perp)$ 击破 `median_sign`/`pairwise_rank`（`U1 PerSampleShift: 0.451/0.497`）；无偏置（`bias=False`）齐次 ReLU MLP 的洁净径向球面分离上限为 `0.7976`（对比 `Pre-RMSNorm ResMLP` 的 `0.9269`，`U1` —— 现已由**推论 U1.1** 的精确 Beta-$\chi^2$ 锥天花板给出解析解释）；在源类专用 PCA Fashion-MNIST（`U4a` `REFUTED`）上，非退化错阈值 1-bit 对手（`0.8459/0.8467`）在离散二分类标签上与定位 `ConceptProgram`（`0.8427`）打平；而在近正交 `r = 16` Tiny-Shakespeare LoRA 适配器（`C_LoRA_orth = 0.0958`，`U4b` `REFUTED`）上，不交调优 `TaskArith (λ* = 0.50)`（`35.66`）重合 `NaiveAvg`（`35.67`）并与 `TSV_ETF_Polar_tuned`（`34.92`，$p_2 = 0.375$）统计打平。
+2. **不可能性天花板：** 未知乘性缩放下的纯径向概念（定理 U1(2b)）、缺乏环境标尺的正 1-齐次锥径向分离（推论 U1.1）、稠密同时叠加（$s > d$）与带符号瓶颈 ReLU 截断（$b \le 0$，定理 U2(b)）、紧秩上限下的贪心顺序尾部家族饥饿（定理 U8(a)）、可交换混杂因子（定理 E2b）、满秩概念（$r = d_{\text{in}}$，定理 E2a）以及未配对 $\mathbb{Z}_p$ 稀疏 DFT 频率多重性（`P3_P6(6c)`）均属刚性代数极限，而非算法缺陷。
+3. **规模与循环架构范围：** 推论 U3.1 将 $\mathcal{M}_1$/$\mathcal{M}_4$ 诊断清晰扩展至宽度 $d = 1024$（`U3a` CUDA `73.71 ms`，见 §4.3），且 **`v1.1.0` 定理 U6** 突破了 `v1.0.0` 仅限前馈网络的限制，将活跃 PR Haar 定位与 Crouzeix 稳定性诊断推广至有状态循环/SSM 架构（`SmallRecurrentTrunk`，经 `D2` 验证），而定理 U8(c) 将多教师草稿本压缩为 $O(1)$ 单主干（`D4`）。将开放式多代概念生态推广至十亿参数基础模型仍属开放未来工作。
+4. **均值偏移与自适应探针范围：** 权重锚定的 `adaptive_probe_sigma` 可治愈负偏置 $b_1 \ll 0$ 下的死 ReLU 坍塌，**`v1.1.0` 定理 U5**（`CenteredETFBlock` + 可微归一化 + 两遍重校准）解决了内部 ReLU-ETF 正直流漂移与 BF16 抵消悬崖；但具备任意非零输入均值 $\mu_x \neq 0$ 的外部真实数据输入在高斯探测前仍需标准输入中心化。
+5. **`v1.1.0` 轻量级验证范围（`N = 5`）：** `v1.0.0` 的 `U1`–`U4`（`results/v3_unified/`）采用 $N = 10$ 种子/单元，而 `v1.1.0` 的 `D1`–`D5`（`results/v4_dynamical/`）透明标注为领域中立合成基准上的 $N = 5$ 轻量级原型验证套件；在 $N \ge 10$ 下开展定理 U5–U8 的全规模真实多领域验证留待后续版本完成。
+6. **可复现性与不可变归档：** 全部 `17` 份 Part 2 与 Part 3 旧版 JSON、`6` 份逐字旧版论文（中英文）与 `3` 份逐字旧版 `AUDIT_LOG.md` 文件均以只读形态封存于 [`archive/`](archive/README.md)，附 `17/17` 已核验 64 位十六进制 SHA-256 摘要（`12` 份 Part 1 JSON 保留于 `results/` 原位，`v1.0.0` 的 `results/v3_unified/` 保持 100% 不可变）。全部 `v1.1.0` 单元测试（含子进程零 `torch`/零 `scipy` 的 `runtime` 隔离测试）与 `D1`–`D5` 脚本（`experiments/v4_dynamical/`）严格执行有限 JSON（`allow_nan=False`）、零硬编码本机路径及 100% 领域中立。
+7. **认识论署名：** 正如页首声明所述，本专著记录了一套 AI 辅助的理论、实验与审计流程；鼓励读者亲自核验附录 A 中的每一条证明（A.1–A.23），并直接基于 SHA-256 锁定的 JSON 工件与 `AUDIT_LOG.md` 复核每一张数值表格。
 
 
 ---
 
 ## 附录 A：完整数学证明
 
-> **自包含与归档证明结构：** 附录 **A.1–A.4** 给出四项全新 `v1.0.0` 理论成果（**定理 U1、U2、U3** 与 **推论 U3.1**）的完整逐行证明。附录 **A.5–A.18** 给出全部整合版 Part 1–3 定理的自包含推导，并交叉链接至 [`archive/papers_legacy/`](archive/README.md) 中的逐字归档专著。
+> **自包含与归档证明结构：** 附录 **A.1–A.4** 给出四项全新 `v1.0.0` 理论成果（**定理 U1、U2、U3** 与 **推论 U3.1**）的完整逐行证明。附录 **A.5–A.18** 给出全部整合版 Part 1–3 定理的自包含推导，并交叉链接至 [`archive/papers_legacy/`](archive/README.md) 中的逐字归档专著。附录 **A.19–A.23** 给出全部五项 `v1.1.0` 动力学与生态学成果（**推论 U1.1** 与 **定理 U5–U8**）的完整逐行证明。
 
 ---
 
@@ -729,6 +938,154 @@ $$
 
 ---
 
+### A.19 推论 U1.1 的证明（正齐次锥障碍）
+
+1. *正 1-齐次性与锥形零点集：* 设 $h_0(x) = x$，且对 $\ell = 1, \dots, L-1$ 有 $h_\ell(x) = \phi(W_\ell h_{\ell-1}(x))$，输出 $f_\theta(x) = W_L h_{L-1}(x)$，其中 $\phi(\alpha t) = \alpha \phi(t)$（$\forall \alpha \ge 0$）。基础步：$h_0(\alpha x) = \alpha x$。归纳步：若 $h_{\ell-1}(\alpha x) = \alpha h_{\ell-1}(x)$，则 $h_\ell(\alpha x) = \phi(W_\ell (\alpha h_{\ell-1}(x))) = \phi(\alpha W_\ell h_{\ell-1}(x)) = \alpha h_\ell(x)$。故对一切 $x \in \mathbb{R}^{d_{\text{in}}}$ 与 $\alpha \ge 0$ 恒有 $f_\theta(\alpha x) = \alpha f_\theta(x)$。对任意 $\alpha > 0$，$\operatorname{sign}(f_\theta(\alpha x)) = \operatorname{sign}(\alpha f_\theta(x)) = \operatorname{sign}(f_\theta(x))$，故 $\Omega_\pm := \{x : \pm f_\theta(x) > 0\}$ 与 $\partial\Omega := \{x : f_\theta(x) = 0\}$ 均为过原点的正锥射线并集。由于包含 $x_0 \neq 0$ 的任意非空锥必然包含无界射线 $\{\alpha x_0 : \alpha > 0\}$，$\partial\Omega$ 无法与任何紧致球面 $\{\|z\|_2 = \sqrt{\tau}\}$ 重合。
+
+2. *精确闭式 Beta-$\chi^2$ 锥贝叶斯天花板与强制 $x_\perp$ 泄漏：* 由于 $h(x) = \mathbf{1}[f_\theta(x) > 0]$ 在每条开射线 $\{\alpha u : \alpha > 0\}$ 上恒为常数，故几乎处处有 $h(x) = h(u)$（其中 $u := x / \|x\|_2 \in \mathbb{S}^{d_{\text{in}}-1}$），即 $h$ 为 $\sigma(u)$-可测。
+   - *纯概念空间（$d_\perp = 0$，$x = z \sim \mathcal{N}(0, I_r)$）：* 由标准高斯测度的 $O(r)$-不变性，$R_z^2 = \|z\|_2^2$ 与 $u = z / \|z\|_2$ 统计独立。因此 $\mathbb{P}(Y_{\text{rad}} = 1 \mid u) = \mathbb{P}(R_z^2 > \tau) = \frac{1}{2}$ a.s.（在 $\tau = \operatorname{med}(\chi_r^2)$ 处），将每一个 $\sigma(u)$-可测分类器的准确率恒等锁定于 `0.5000`。
+   - *环境空间（$d_\perp > 0$，$d_{\text{in}} = r + d_\perp$）：* 因 $x = (z, x_\perp) \sim \mathcal{N}(0, I_{d_{\text{in}}})$ 且 $z \perp x_\perp$，平方范数 $R_z^2 = \|z\|_2^2 \sim \chi_r^2$ 与 $R_\perp^2 = \|x_\perp\|_2^2 \sim \chi_{d_\perp}^2$ 分别为独立的 Gamma($r/2, 1/2$) 与 Gamma($d_\perp/2, 1/2$) 随机变量。令 $R^2 := R_z^2 + R_\perp^2 = \|x\|_2^2 \sim \chi_{d_{\text{in}}}^2$ 及 $T := R_z^2 / R^2 = \|U_0 u\|_2^2$。由 Lukacs Gamma–Beta 独立性定理，$T \sim \operatorname{Beta}(r/2, d_\perp/2)$ 统计独立于 $R^2$；再由 $\mathcal{N}(0, I_{d_{\text{in}}})$ 的 $O(d_{\text{in}})$-不变性，$R^2$ 独立于完整单位方向 $u$。于是
+     $$
+     \eta(u) := \mathbb{P}(R_z^2 > \tau \mid u) = \mathbb{P}(T R^2 > \tau \mid u) = \mathbb{P}(R^2 > \tau / T \mid T) = 1 - F_{\chi_{d_{\text{in}}}^2}(\tau / T).
+     $$
+     因 $F_{\chi_{d_{\text{in}}}^2}$ 在 $(0, \infty)$ 上严格递增，贝叶斯最优 $\sigma(u)$-可测分类器为 $h_{\text{cone}}^*(u) = \mathbf{1}[\eta(u) > 1/2] = \mathbf{1}[\tau / T < \operatorname{med}(\chi_{d_{\text{in}}}^2)] = \mathbf{1}[T > t^*] = \mathbf{1}[\|z\|_2^2 > \frac{t^*}{1-t^*}\|x_\perp\|_2^2]$，其中 $t^* := \tau / \operatorname{med}(\chi_{d_{\text{in}}}^2)$。故任何近最优无偏置齐次网络都被迫读取 $\|x_\perp\|_2$ 作为外部尺度标尺！其精确贝叶斯准确率为
+     $$
+     \operatorname{Acc}_{\text{cone}}^*(r, d_{\text{in}}, \tau)
+     = \mathbb{E}_u\big[\max(\eta(u), 1 - \eta(u))\big]
+     = \frac{1}{2} + \frac{1}{2}\,\mathbb{E}_{T \sim \operatorname{Beta}(r/2,\, d_\perp/2)}\!\Big[\big|1 - 2 F_{\chi_{d_{\text{in}}}^2}(\tau / T)\big|\Big].
+     $$
+     由于对每个 $T \in (0, 1)$ 均严格有 $0 < F_{\chi_{d_{\text{in}}}^2}(\tau / T) < 1$，故 $|1 - 2 F_{\chi_{d_{\text{in}}}^2}(\tau / T)| < 1$ a.s.，强制 $\operatorname{Acc}_{\text{cone}}^* < 1$ 严格成立（在 $r = 4, d_{\text{in}} = 32, \tau = \operatorname{med}(\chi_4^2)$ 处精确求值为 `0.891552`）。
+
+3. *经由偏置或 Pre-RMSNorm 残差跳连的结构逃逸：* 当启用 `bias=True` 时，浅层 ReLU 泛函 $f(z) = \sum_{i=1}^m \operatorname{ReLU}(w_i^\top z - \sqrt{\tau}) - \epsilon$（单位向量 $\{w_i\}_{i=1}^m$ 覆盖 $\mathbb{S}^{r-1}$）构成一个凸径向碗函数（随 $\epsilon \to 0^+$、$m \to \infty$，在 $\{\|z\|_2 \le \sqrt{\tau}\}$ 内恒等于 $-\epsilon < 0$，在外部严格为正），从而恒等消除对 $x_\perp$ 的依赖。在 Pre-RMSNorm 残差块 $h_1 = W_{\text{in}} x + W_2 \phi(W_1 \operatorname{RMSNorm}(W_{\text{in}} x))$ 中，跳连分支呈线性缩放（$W_{\text{in}}(\alpha x) = \alpha W_{\text{in}} x$）而归一化分支呈 0-齐次性（$\operatorname{RMSNorm}(\alpha u) = \operatorname{RMSNorm}(u)$），从而打破正齐次性并提供内置的 $O(1)$ 范数参考。$\square$
+
+---
+
+### A.20 定理 U5 的证明（ReLU-ETF 直流梯度跑步机与均值中心化可微稳定性）
+
+1. *精确正直流偏置与 $O(1)$ 未中心化 PR 天花板：* 令 $z_i = w_i^\top x \sim \mathcal{N}(0, \sigma_i^2)$，其中 $\sigma_i = \sqrt{w_i^\top \Sigma_x w_i} > 0$。直接高斯积分给出
+   $$
+   \mu_{\text{ReLU}, i} = \mathbb{E}[\operatorname{ReLU}(z_i)] = \int_0^\infty u \frac{e^{-u^2/(2\sigma_i^2)}}{\sqrt{2\pi}\sigma_i}\,du = \frac{\sigma_i}{\sqrt{2\pi}}\Big[-e^{-u^2/(2\sigma_i^2)}\Big]_0^\infty = \frac{\sigma_i}{\sqrt{2\pi}},
+   \qquad
+   \mathbb{E}[\operatorname{ReLU}(z_i)^2] = \frac{\sigma_i^2}{2}.
+   $$
+   在统一范数各向同性情形（$\sigma_i \equiv \sigma_{\text{row}}$）下，$\mu_{\text{ReLU}} = \frac{\sigma_{\text{row}}}{\sqrt{2\pi}}\mathbf{1}_d$ 满足 $\|\mu_{\text{ReLU}}\|_2^2 = \frac{d}{2\pi}\sigma_{\text{row}}^2$，而 $\operatorname{Tr}(M_{h_{\text{raw}}}) = \sum_{i=1}^d \mathbb{E}[\operatorname{ReLU}(z_i)^2] = \frac{d}{2}\sigma_{\text{row}}^2$。将 $M_{h_{\text{raw}}} = \mu_{\text{ReLU}}\mu_{\text{ReLU}}^\top + \operatorname{Cov}(h_{\text{raw}})$ 分解（其中 $\operatorname{Cov}(h_{\text{raw}}) \succeq 0$），Weyl 单调性不等式蕴含 $\lambda_{\max}(M_{h_{\text{raw}}}) \ge \|\mu_{\text{ReLU}}\|_2^2 = \frac{d}{2\pi}\sigma_{\text{row}}^2$，故 $\operatorname{Tr}(M_{h_{\text{raw}}}^2) \ge \lambda_{\max}(M_{h_{\text{raw}}})^2 \ge \frac{d^2}{4\pi^2}\sigma_{\text{row}}^4$。将 $(\operatorname{Tr} M_{h_{\text{raw}}})^2$ 除以 $\operatorname{Tr}(M_{h_{\text{raw}}}^2)$ 即得
+   $$
+   \operatorname{PR}(M_{h_{\text{raw}}}) = \frac{(\operatorname{Tr} M_{h_{\text{raw}}})^2}{\operatorname{Tr}(M_{h_{\text{raw}}}^2)} \;\le\; \frac{d^2 \sigma_{\text{row}}^4 / 4}{d^2 \sigma_{\text{row}}^4 / (4\pi^2)} = \pi^2 \approx 9.8696
+   $$
+   对一切宽度 $d$ 与秩 $r$ 一致成立。
+
+2. *直流梯度跑步机、PR 坍塌与 IEEE/BF16 灾难性抵消：* 在截断梯度归一化 $\hat{h}_{b,j} = (h_{\text{pre},b,j} - \operatorname{sg}(\hat{\mu}_j))/(\operatorname{sg}(\hat{\sigma}_j) + \epsilon)$（$h_{\text{pre}} = M h + b$）下，链式法则给出 $\frac{\partial \mathcal{L}}{\partial h_{\text{pre}, b, j}} = \frac{1}{\hat{\sigma}_j + \epsilon}\frac{\partial \mathcal{L}}{\partial \hat{h}_{b,j}}$，因而偏置梯度为 $\frac{\partial \mathcal{L}}{\partial b_j} = \frac{B \bar{g}_j}{\hat{\sigma}_j + \epsilon}$，其中 $\bar{g}_j = \frac{1}{B}\sum_{b=1}^B \frac{\partial \mathcal{L}}{\partial \hat{h}_{b,j}}$。每当 $b_j \mapsto b_j + \Delta_j$，前向均值便同步追踪 $\hat{\mu}_j \mapsto \hat{\mu}_j + \Delta_j$，从而使 $\hat{h}_{b,j}$ 及 $\bar{g}_j$ 完全不变！因此，在标准 AdamW（对 $M$ 施加正权重衰减以维持 $\operatorname{Tr}(\Sigma_t) = O(1)$，对偏置 $b$ 施加零权重衰减）下，持续非零的 $\bar{g}_j \neq 0$ 在每步均驱动 $\Delta b_{t,j} \approx -\eta \operatorname{sign}(\bar{g}_j)$，造成线性逃逸 $\|\mu_t\|_2 = \Theta(\eta t)$。在 $M_{h,t} = \mu_t\mu_t^\top + \Sigma_t$ 中记 $\alpha_t := \operatorname{Tr}(\Sigma_t)/\|\mu_t\|_2^2 \to 0$，并利用 $0 \le \mu_t^\top \Sigma_t \mu_t \le \|\mu_t\|_2^2 \operatorname{Tr}(\Sigma_t)$ 与 $\operatorname{Tr}(\Sigma_t^2) \le (\operatorname{Tr}\Sigma_t)^2$，有
+   $$
+   1 \;\le\; \operatorname{PR}(M_{h,t}) = \frac{\|\mu_t\|_2^4(1 + \alpha_t)^2}{\|\mu_t\|_2^4 + 2\mu_t^\top \Sigma_t \mu_t + \operatorname{Tr}(\Sigma_t^2)} \;\le\; (1 + \alpha_t)^2 = 1 + O(\alpha_t) \;\longrightarrow\; 1.
+   $$
+   对于任意未归一化的下游 sigmoid 门控 $\sigma(w_g^\top h_{\text{pre}})$，$\sigma'(z) = \sigma(z)(1-\sigma(z)) \le e^{-|z|}$，一旦 $|w_g^\top \mu_t| \gg \|w_g\|_2 \sigma_{\tilde{h}}$ 即触发指数级门控饱和。最后，在具有 $p$ 位显式尾数的二进制浮点算术（$u = 2^{-p}$；BF16：$p = 7, u = 2^{-7} = 1/128$；FP32：$p = 23, u = 2^{-23}$）中，任意位于 $[2^k, 2^{k+1})$ 的数 $x$ 的相邻间隔为 $\operatorname{ulp}(x) = 2^{k-p} \in [\frac{u}{2}|x|, u|x|]$。当 $|\mu| \gg \sigma_{\tilde{h}}$ 时，对 $h_{\text{pre}} = \mu + \tilde{h}$ 取舍入会引入幅值为 $\frac{1}{2}\operatorname{ulp}(\mu) \ge \frac{u}{4}|\mu|$ 的量化噪声；一旦 $|\mu|/\sigma_{\tilde{h}} \ge 2^p$（BF16 下为 $128$），舍入间隔追平 $\sigma_{\tilde{h}}$，最近舍入在减去 $\hat{\mu}$ 时会将中心化信号涨落 $\tilde{h}$ 彻底湮灭。
+
+3. *可微归一化下的精确零直流梯度恒等式：* 定义平移映射 $S_\alpha(h) := h + \alpha \mathbf{1}$。
+   - 对于通道 $j$ 上的**可微 BatchNorm（`diff_bn`）**：对一切 $\alpha \in \mathbb{R}$ 恒有 $\hat{h}_{\cdot, j}(h_{\cdot, j} + \alpha \mathbf{1}_B) \equiv \hat{h}_{\cdot, j}(h_{\cdot, j})$。将 $\mathcal{L}(\hat{h}(h_{\cdot, j} + \alpha \mathbf{1}_B))$ 在 $\alpha = 0$ 处求导即恒等得到
+     $$
+     0 = \left.\frac{d}{d\alpha}\mathcal{L}(\hat{h}(h_{\cdot, j} + \alpha \mathbf{1}_B))\right|_{\alpha=0} = \sum_{b=1}^B \frac{\partial \mathcal{L}}{\partial h_{\text{pre}, b, j}} = \mathbf{1}_B^\top \nabla_{h_{\cdot, j}} \mathcal{L}_{\text{diff-BN}} = \frac{\partial \mathcal{L}_{\text{diff-BN}}}{\partial b_j},
+     $$
+     恒等湮灭每一通道的直流跑步机推力。
+   - 对于样本 $b$ 上的**可微 LayerNorm（`diff_ln`）**：对一切 $\alpha \in \mathbb{R}$ 恒有 $\hat{h}_{b,\cdot}(h_{b,\cdot} + \alpha \mathbf{1}_d) \equiv \hat{h}_{b,\cdot}(h_{b,\cdot})$；在 $\alpha = 0$ 处求导恒等得到 $\mathbf{1}_d^\top \nabla_{h_{b,\cdot}}\mathcal{L}_{\text{diff-LN}} \equiv 0$。
+   - 将解析中心化 $\tilde{h} = \operatorname{ReLU}(W_{\text{ETF}} x) - \mu_{\text{ReLU}}$（$\mathbb{E}[\tilde{h}] = 0$）与可微归一化、FP32 低秩读出（较 BF16 多出 $2^{16}\times$ 抵消裕度）以及顺序两遍重校准（第 1 遍在稳定的第 $\ell-1$ 层输出上逐层收敛第 $\ell$ 层统计量；第 2 遍锁定评估统计量）相结合，即可同时消除 $t = 0$ 直流尖峰与长程跑步机漂移。$\square$
+
+---
+
+### A.21 定理 U6 的证明（有状态循环因果 Haar 零分布、有限 $d$ 自由概率失效与 Crouzeix 收缩）
+
+**第 (a) 部分证明 —— 因果时间常数前置线性 Active-PR Haar 零分布。**
+1. *严格 $\mathcal{F}_t$-因果性：* 由于 $V_{\text{eff}}$ 仅由 $M_b$ 的第 $\ell-1$ 层确定（且 $Q_q \sim \operatorname{Haar}(O(r_{\text{eff}}))$ 独立于 $X$），$R_q = V_{\text{eff}} Q_q V_{\text{eff}}^\top + \Pi_{\text{eff}}^\perp$ 为时间常数且独立于未来输入 $x_{t+1:T}$。因 $h_t^{(\ell-1, b)}$ 为 $\mathcal{F}_t$-可测且 $\tilde{h}_0^{(\ell, q)} = 0 \in \mathcal{F}_0$，对 $t$ 归纳即得对全部 $t = 1, \dots, T$ 均有 $\tilde{h}_t^{(\ell, q)} = \Phi_\ell^{(b)}(\tilde{h}_{t-1}^{(\ell, q)}, B_\ell^{(b)} R_q h_t^{(\ell-1, b)} + c_\ell^{(b)}) \in \mathcal{F}_t$。
+2. *精确跨时间步二阶矩保持：* 因 $V_{\text{eff}}^\top V_{\text{eff}} = I_{r_{\text{eff}}}$、$V_{\text{eff}}^\top \Pi_{\text{eff}}^\perp = 0$ 且 $Q_q^\top Q_q = I_{r_{\text{eff}}}$，有
+   $$
+   R_q^\top R_q = (V_{\text{eff}} Q_q^\top V_{\text{eff}}^\top + \Pi_{\text{eff}}^\perp)(V_{\text{eff}} Q_q V_{\text{eff}}^\top + \Pi_{\text{eff}}^\perp) = V_{\text{eff}} V_{\text{eff}}^\top + \Pi_{\text{eff}}^\perp = I_{d_{\ell-1}}.
+   $$
+   由于 $R_q$ 在所有时间步 $s, t \in [T]$ 上完全一致，故对每一对 $(s, t)$ 恒有 $\langle R_q h_s^{(\ell-1, b)}, R_q h_t^{(\ell-1, b)} \rangle = (h_s^{(\ell-1, b)})^\top R_q^\top R_q h_t^{(\ell-1, b)} = \langle h_s^{(\ell-1, b)}, h_t^{(\ell-1, b)} \rangle$。
+3. *未训练右-$O(d_{\ell-1})$ 不变 RNN 上的精确可交换性：* 当未训练 $M_b$ 的第 $\ell$ 层独立于第 $1 \dots \ell-1$ 层初始化且输入权重 $B_\ell^{(b)}$ 右-$O(d_{\ell-1})$ 不变（对任意确定性 $R \in O(d_{\ell-1})$ 有 $B_\ell^{(b)} R \stackrel{d}{=} B_\ell^{(b)}$）时，注意到 $V_{\text{eff}}$ 仅依赖第 $1 \dots \ell-1$ 层与 $X$，故独立于 $B_\ell^{(b)}$。以 $\mathcal{G} := (H_{\ell-1}^{(a)}, H_{\ell-1}^{(b)}, H_\ell^{(a)})$ 为条件，引入独立辅助旋转 $R_0 = V_{\text{eff}} Q_0 V_{\text{eff}}^\top + \Pi_{\text{eff}}^\perp$（$Q_0 \sim \operatorname{Haar}(O(r_{\text{eff}}))$）。由 $B_\ell^{(b)}$ 的右不变性与 Haar 测度的左不变性，令 $\tilde{R}_0 := R_0$ 及 $\tilde{R}_q := R_0 R_q$（$q = 1, \dots, n_{\text{null}}$）即得联合独立同分布的 Haar 旋转 $(\tilde{R}_0, \tilde{R}_1, \dots, \tilde{R}_{n_{\text{null}}})$（独立于 $(B_\ell^{(b)}, \mathcal{G})$），于是
+   $$
+   \big(B_\ell^{(b)},\; B_\ell^{(b)} R_1,\; \dots,\; B_\ell^{(b)} R_{n_{\text{null}}}\big) \;\stackrel{d}{=}\; \big(B_\ell^{(b)} \tilde{R}_0,\; B_\ell^{(b)} \tilde{R}_1,\; \dots,\; B_\ell^{(b)} \tilde{R}_{n_{\text{null}}}\big) \;\Big|\; \mathcal{G}.
+   $$
+   对每一槽位施加确定性递推与 CCA 映射即蕴含 $(C_{\text{obs}}, C_{\text{null},1}, \dots, C_{\text{null}, n_{\text{null}}})$ 联合可交换，从而给出精确有限样本第一类错误控制 $\mathbb{P}(p_{\text{emp}} \le \alpha) \le \alpha$。反之，对 $H_\ell^{(b)}$ 后置线性施加 $R_q$ 等价于对其列施加可逆线性映射，使岭/精确 CCA 恒等不变（零检出力）。
+
+**第 (b) 部分证明 —— $\lambda_+^{\text{free}}$ 的单调性与自相关失效。**
+对 $M \ge 2$ 与 $\alpha \in (0, 1)$ 令 $f(\alpha) := M \lambda_+^{\text{free}}(M, \alpha) = 1 + (M-2)\alpha + 2\sqrt{(M-1)\alpha(1-\alpha)}$。对 $\alpha$ 求导得
+$$
+f'(\alpha) = (M - 2) + \frac{(M - 1)(1 - 2\alpha)}{\sqrt{(M - 1)\alpha(1 - \alpha)}}.
+$$
+当 $\alpha \in (0, 1/2]$ 时，两项均非负且其和严格为正。当 $\alpha \in (1/2, 1)$ 时，$1 - 2\alpha < 0$，故 $f'(\alpha) > 0$ 成立当且仅当
+$$
+(M - 2)\sqrt{(M - 1)\alpha(1 - \alpha)} > (M - 1)(2\alpha - 1)
+\iff (M - 2)^2 \alpha(1 - \alpha) - (M - 1)(2\alpha - 1)^2 > 0.
+$$
+展开左端得到精确因式分解
+$$
+(M^2 - 4M + 4)(\alpha - \alpha^2) - (M - 1)(4\alpha^2 - 4\alpha + 1)
+= -M^2 \alpha^2 + M^2 \alpha - (M - 1)
+= -M^2 \!\left(\alpha - \frac{1}{M}\right)\!\left(\alpha - \left(1 - \frac{1}{M}\right)\right).
+$$
+因 $1/M \le 1/2 < \alpha$，该乘积严格为正**当且仅当** $\alpha < 1 - 1/M$（且唯一零点在 $\alpha = 1 - 1/M$ 处，此时 $\lambda_+^{\text{free}} = 1$）。因此，每当共享空间各向异性将 $M$ 个独立随机子空间浓缩至有效 $d_{\text{eff}}$ 维子空间（$\alpha_{\text{eff}} = r/d_{\text{eff}} > r/d = \alpha_{\text{nom}}$）时，均严格有 $\lambda_+^{\text{free}}(M, \alpha_{\text{eff}}) > \lambda_+^{\text{free}}(M, \alpha_{\text{nom}})$。进一步，对自相关矩阵为 $(\Sigma_{\text{time}})_{st} = \rho^{|s-t|}$（$\rho \in (0, 1)$）的 AR(1) 时间序列，有 $\operatorname{Tr}(\Sigma_{\text{time}}) = T$ 与
+$$
+\operatorname{Tr}(\Sigma_{\text{time}}^2) = \sum_{s,t=1}^T \rho^{2|s-t|} = T + 2\sum_{k=1}^{T-1}(T - k)\rho^{2k} = T\frac{1 + \rho^2}{1 - \rho^2} - \frac{2\rho^2(1 - \rho^{2T})}{(1 - \rho^2)^2},
+$$
+故有效独立样本量坍塌为 $T_{\text{eff}} = \frac{(\operatorname{Tr}\Sigma_{\text{time}})^2}{\operatorname{Tr}(\Sigma_{\text{time}}^2)} = \frac{T}{\frac{1+\rho^2}{1-\rho^2} - O(T^{-1})} \approx T\frac{1-\rho^2}{1+\rho^2} \ll T$，将样本相关噪声放大 $\Theta(\sqrt{d/(B T_{\text{eff}})})$ 并破坏渐近自由性。
+
+**第 (c) 部分证明 —— 非正规 Crouzeix–Palencia 稳定性判据。**
+1. *上三角反例：* 对 $G = \begin{pmatrix}-\delta & \gamma \\ 0 & -\delta\end{pmatrix}$（$\delta > 0, \gamma > 0$），$\operatorname{spec}(G) = \{-\delta\}$ 给出 $\alpha(G) = -\delta < 0$，但 $e^{tG} = e^{-\delta t}\begin{pmatrix}1 & \gamma t \\ 0 & 1\end{pmatrix}$ 满足 $\|e^{tG}\|_2 \ge |(e^{tG})_{12}| = \gamma t e^{-\delta t}$，在 $t^* = 1/\delta$ 处达到 $\gamma/(e\delta) \to \infty$。类似地，离散矩阵 $A = \begin{pmatrix}\rho & \gamma \\ 0 & \rho\end{pmatrix}$（$0 < \rho < 1$）满足 $A^t = \begin{pmatrix}\rho^t & t\gamma \rho^{t-1} \\ 0 & \rho^t\end{pmatrix}$，在整数 $t^* := \max(1, \lfloor 1/\ln(1/\rho)\rfloor)$ 处取值得对一切 $\rho \in (0, 1)$ 均有 $\sup_{t \in \mathbb{Z}_{\ge 0}}\|A^t\|_2 \ge t^*\gamma\rho^{t^*-1} \ge \gamma$，且当 $\rho \to 1^-$ 或 $\gamma \to \infty$ 时渐近标度为 $\frac{\gamma}{e\rho \ln(1/\rho)} \to \infty$。
+2. *单调 $L_2$ 收缩的精确等价条件：* 对 $\dot{h} = Gh$ 的任意解 $h(t) = e^{tG} h(0)$，有
+   $$
+   \frac{d}{dt}\|h(t)\|_2^2 = 2\,\operatorname{Re}\langle h(t), G h(t)\rangle = 2\,h(t)^\top \!\left(\frac{G + G^\top}{2}\right) h(t) \;\le\; 2\,\alpha_W(G)\,\|h(t)\|_2^2.
+   $$
+   由 Grönwall 不等式，对一切 $t \ge 0$ 与全部 $h(0)$ 均有 $\|h(t)\|_2 \le e^{t\alpha_W(G)}\|h(0)\|_2$，从而 $\|e^{tG}\|_2 \le e^{t\alpha_W(G)}$。反之，选取 $\frac{G+G^\top}{2}$ 对应特征值 $\alpha_W(G)$ 的单位特征向量 $v_{\max}$，可得 $\left.\frac{d}{dt}\|e^{tG} v_{\max}\|_2\right|_{t=0^+} = v_{\max}^\top \frac{G+G^\top}{2} v_{\max} = \alpha_W(G)$，故 $\|e^{tG}\|_2 \le e^{t\beta}\;\forall t \ge 0$ 必然推出 $\alpha_W(G) \le \beta$。对 $2 \times 2$ 矩阵 $G = \begin{pmatrix}a & b \\ c & d\end{pmatrix}$，其对称部分 $\begin{pmatrix}a & (b+c)/2 \\ (b+c)/2 & d\end{pmatrix}$ 的迹为 $a+d$、判别式为 $(a-d)^2 + (b+c)^2$，从而给出 $\alpha_W(G) = \frac{a+d}{2} + \frac{1}{2}\sqrt{(a-d)^2 + (b+c)^2}$。
+3. *Crouzeix–Palencia 界与离散数值半径：* 由 Crouzeix (2007) [123] 与 Crouzeix–Palencia (2017) [124]，$W(M)$ 为 $(1+\sqrt{2})$-谱集：对每一个在 $W(M)$ 上解析的 $f$ 均有 $\|f(M)\|_2 \le (1+\sqrt{2})\sup_{z \in W(M)}|f(z)|$。取 $f(z) = z^t$ 即得对一切 $t \ge 0$ 有 $\|A^t\|_2 \le (1+\sqrt{2}) w(A)^t$（只要 $w(A) \le 1$ 即幂次一致有界）；而精确单调收缩 $\|A^t\|_2 \le 1\;\forall t \ge 0$ 成立当且仅当 $\|A\|_2 \le 1$（由次乘性 $\|A^t\|_2 \le \|A\|_2^t$ 及在 $t = 1$ 处取值可得）。由 $W(A)$ 的紧致性与实矩阵 $A$ 的共轭对称性 $W(A) = \overline{W(A)}$，有 $w(A) = \max_{z \in W(A)}|z| = \max_{\theta \in [0, 2\pi)}\max_{z \in W(A)}\operatorname{Re}(e^{i\theta} z) = \max_{\theta \in [0, \pi]}\lambda_{\max}(\operatorname{Re}(e^{i\theta} A))$；再由 Kreiss 矩阵定理 [127]，$\sup_{t \ge 0}\|A^t\|_2 \ge \mathcal{K}_{\text{disc}}(A) = \sup_{|z| > 1}(|z|-1)\|(zI - A)^{-1}\|_2$。$\square$
+
+---
+
+### A.22 定理 U7 的证明（开放式多代生态停止、阶数–敏感性与三重门控律）
+
+1. *第 (a) 部分 —— 有限容量自然早停：* 在第 $g$ 代，$\mathcal{S}_g \subseteq \operatorname{row}(\bar{H}) \cap \operatorname{im}(\Pi_{<g}^\perp)$ 蕴含 $\Pi_{\mathcal{S}_g}\Pi_{<g+1}^\perp = 0$ 与 $\Pi_{<g}^\perp = \Pi_{\mathcal{S}_g} + \Pi_{<g+1}^\perp$。因此
+   $$
+   \mathcal{E}_{\text{rem}}(g) = \|\bar{H}\Pi_{<g}^\perp\|_F^2 = \|\bar{H}\Pi_{\mathcal{S}_g}\|_F^2 + \|\bar{H}\Pi_{<g+1}^\perp\|_F^2 = \|\bar{H}\Pi_{\mathcal{S}_g}\|_F^2 + \mathcal{E}_{\text{rem}}(g+1).
+   $$
+   每个被接受代数均在 $\operatorname{row}(\bar{H})$ 内满足 $r_g \ge r_{\min} \ge 1$，故具严格正投影能量 $\|\bar{H}\Pi_{\mathcal{S}_g}\|_F^2 > 0$，从而严格有 $\mathcal{E}_{\text{rem}}(g+1) < \mathcal{E}_{\text{rem}}(g)$。对全部 $G^*$ 个被接受代数的正交秩求和得 $G^* r_{\min} \le \sum_{g=0}^{G^*-1} r_g = \dim(\mathcal{S}_{<G^*}) \le \operatorname{rank}(\bar{H}) = d_{\text{eff}}$，从而 $G^* \le \lfloor d_{\text{eff}}/r_{\min}\rfloor$。同理，若每个被接受代数满足 $\|\bar{H}\Pi_{\mathcal{S}_g}\|_F^2 \ge \eta_{\min}\|\bar{H}\|_F^2$，求和即得 $G^* \eta_{\min} \|\bar{H}\|_F^2 \le \|\bar{H}\|_F^2 \implies G^* \le \lfloor 1/\eta_{\min}\rfloor$。
+
+2. *第 (b) 部分 —— 精确桥梁 $\frac{d}{d\delta}\operatorname{NS}_\delta|_{\delta=0^+} \equiv \mathcal{D}_{\text{WH}}$ 与阶数–敏感性单调律：* 将零均值单位方差函数 $f \in H^1(\gamma)$ 按标准正交多元 Hermite 多项式展开 $f(z) = \sum_{|\alpha| \ge 1} c_\alpha H_\alpha(z)$，层能量记为 $\mathcal{E}_k(f) := \sum_{|\alpha|=k} c_\alpha^2$（$\sum_{k \ge 1}\mathcal{E}_k(f) = 1$）。由 Ornstein–Uhlenbeck 算子 $U_\rho f(z) = \mathbb{E}[f(\rho z + \sqrt{1-\rho^2}\tilde{z}) \mid z]$ 的 Mehler 公式，有 $U_\rho H_\alpha = \rho^{|\alpha|} H_\alpha$ `[126]`，故 $\operatorname{Stab}_\rho(f) = \langle f, U_\rho f\rangle_{L^2(\gamma)} = \sum_{k \ge 1} \rho^k \mathcal{E}_k(f)$。令 $\rho = 1 - \delta$ 得
+   $$
+   \operatorname{NS}_\delta(f) = \frac{1}{2}\mathbb{E}\big[(f(z) - f(z'))^2\big] = \operatorname{Var}_\gamma(f) - \operatorname{Stab}_{1-\delta}(f) = \sum_{k \ge 1}\big(1 - (1 - \delta)^k\big)\mathcal{E}_k(f).
+   $$
+   由于对全部 $\delta \in (0, 1)$ 均有 $0 \le \frac{1 - (1-\delta)^k}{\delta} \le k$ 且 $\sum_{k \ge 1} k\,\mathcal{E}_k(f) < \infty$（因 $f \in H^1(\gamma)$），控制收敛定理允许在 $\delta = 0^+$ 处逐项求导：
+   $$
+   \left.\frac{d}{d\delta}\operatorname{NS}_\delta(f)\right|_{\delta=0^+} = \sum_{k \ge 1} k\,\mathcal{E}_k(f) = \frac{\mathbb{E}_\gamma[\|\nabla f(z)\|_2^2]}{\operatorname{Var}_\gamma(f)} \equiv \mathcal{D}_{\text{WH}}(f)
+   $$
+   （最后一步依据附录 A.10 定理 4b）。每当 $f^{(g)}$ 被正交残差化至与全部阶数 $< k$ 的多项式正交（$j < k$ 时 $\mathcal{E}_j(f^{(g)}) = 0$），$j \mapsto j$ 与 $j \mapsto 1 - (1-\delta)^j$ 的单调性立即给出对一切 $\delta \in (0, 1)$ 均有 $\mathcal{D}_{\text{WH}}(f^{(g)}) \ge k > 1 = \mathcal{D}_{\text{WH}}(f^{(0)})$ 与 $\operatorname{NS}_\delta(f^{(g)}) \ge 1 - (1-\delta)^k > \delta = \operatorname{NS}_\delta(f^{(0)})$。对平衡布尔函数 $b: (\mathbb{R}^r, \gamma) \to \{\pm 1\}$，Borell 高斯等周定理 `[121, 126]` 给出 $\operatorname{Stab}_\rho(b) \le 1 - \frac{2}{\pi}\arccos(\rho)$，故 $\mathbb{P}(b(z) \neq b(z')) = \frac{1 - \operatorname{Stab}_\rho(b)}{2} \ge \frac{1}{\pi}\arccos(\rho)$，且等号唯一由 1 阶线性半空间达成（与离散多项式阈值谱级展开 `[125]` 及含噪信道互信息极值性 `[122]` 相一致）。
+
+3. *第 (c) 部分 —— 三重门控准入的精确反事实消融恒等式：* 因 $P_g = U_g^\top U_g$ 为正交投影（$P_g^\top = P_g = P_g^2$），反射 $T_{\text{flip}}^{(g)} = I - 2P_g$ 满足 $(T_{\text{flip}}^{(g)})^\top T_{\text{flip}}^{(g)} = I - 4P_g + 4P_g^2 = I$，故恒有 $\|T_{\text{flip}}^{(g)}(h)\|_2 \equiv \|h\|_2$（零范数尺度混淆！）。在无正则总体/样本内 MSE 最优线性读出下记 $y = f_\perp + f_\parallel + \varepsilon$，其中 $f_\perp = w^\top(I - P_g)h$、$f_\parallel = w^\top P_g h$ 且 $\varepsilon \perp (f_\perp, f_\parallel)$：基准 MSE 为 $\mathbb{E}[\varepsilon^2]$；零消融给出 $f(T_{\text{zero}}^{(g)}(h)) = f_\perp$，故 $\Delta_{\text{zero}} = \mathbb{E}[(f_\parallel + \varepsilon)^2] - \mathbb{E}[\varepsilon^2] = \mathbb{E}[f_\parallel^2] \ge 0$（每当 $f_\parallel \neq 0$ 时严格为正）；符号翻转反射给出 $f(T_{\text{flip}}^{(g)}(h)) = f_\perp - f_\parallel$，故 $\Delta_{\text{flip}} = \mathbb{E}[(2f_\parallel + \varepsilon)^2] - \mathbb{E}[\varepsilon^2] = 4\mathbb{E}[f_\parallel^2] = 4\Delta_{\text{zero}}$。满足 $f_\parallel \equiv 0$ 的零效用或纯范数干扰项给出 $\Delta_{\text{zero}} = \Delta_{\text{flip}} = 0$，而冲突的迁移或非线性预测器可给出严格负的 $\Delta_{\text{zero}} < 0$；两者均被门控 2 干脆拒绝。$\square$
+
+---
+
+### A.23 定理 U8 的证明（尾部家族饥饿、极小极大注水配额、零泄漏补空间与单主干蒸馏）
+
+1. *第 (a) 部分 —— 尾部家族饥饿不可能性：* 贪心顺序 Gram–Schmidt 按 $1, 2, \dots, F$ 顺序处理各家族，一旦集满 $R_{\max}$ 个标准正交方向即终止。每当 $\dim(\operatorname{span}(\mathcal{S}_1, \dots, \mathcal{S}_{F-1})) \ge R_{\max}$，全部 $R_{\max}$ 个槽位在到达家族 $F$ 前便已被占满，迫使 $\operatorname{row}(U_{\text{seq}}) \subseteq \operatorname{span}(\mathcal{S}_1, \dots, \mathcal{S}_{F-1})$ 且 $q_F = 0$。若 $\mathcal{S}_F \perp \operatorname{span}(\mathcal{S}_1, \dots, \mathcal{S}_{F-1})$，则 $U_{\text{seq}} W_F^\top = 0$，导致 $\operatorname{Cap}_F(U_{\text{seq}}) = 0$。
+
+2. *第 (b) 部分 —— 极小极大注水配额的精确全局整数最优性与正交化后保障：* 设 $q^{\text{WF}}$ 为注水分配，其瓶颈值 $v^* := \min_{1 \le j \le F} \operatorname{Cap}_j(q_j^{\text{WF}})$ 在某家族 $j_0$ 处达到。若 $q_{j_0}^{\text{WF}} = r_{j_0}$，则 $v^* = 1$ 平凡全局最优。否则 $q_{j_0}^{\text{WF}} < r_{j_0}$，故全部可用预算已耗尽：$\sum_{k=1}^F q_k^{\text{WF}} = R_{\max}$。反设存在可行整数分配 $q'$（$q_{\min} \le q'_k \le r_k$，$\sum_k q'_k \le R_{\max}$）满足 $\min_j \operatorname{Cap}_j(q'_j) > v^*$。
+   - 因 $\operatorname{Cap}_{j_0}$ 严格递增（$\sigma_{j_0,i}^2 > 0$）且 $\operatorname{Cap}_{j_0}(q'_{j_0}) > v^* = \operatorname{Cap}_{j_0}(q_{j_0}^{\text{WF}})$，必有 $q'_{j_0} \ge q_{j_0}^{\text{WF}} + 1$。
+   - 对其他任意家族 $k \neq j_0$：若 $q_k^{\text{WF}} = q_{\min}$，可行性已保证 $q'_k \ge q_{\min} = q_k^{\text{WF}}$。若 $q_k^{\text{WF}} > q_{\min}$，考察注水算法最后一次将 $k$ 从 $q_k^{\text{WF}} - 1$ 递增至 $q_k^{\text{WF}}$ 的迭代步 $t_k$。由于 $j_0$ 全程未饱和（$q_{j_0}^{(t_k)} \le q_{j_0}^{\text{WF}} < r_{j_0}$），步 $t_k$ 贪心选中 $k$ 意味着 $\operatorname{Cap}_k(q_k^{\text{WF}} - 1) \le \operatorname{Cap}_{j_0}(q_{j_0}^{(t_k)}) \le \operatorname{Cap}_{j_0}(q_{j_0}^{\text{WF}}) = v^*$。因此若 $q'_k \le q_k^{\text{WF}} - 1$，则必有 $\operatorname{Cap}_k(q'_k) \le \operatorname{Cap}_k(q_k^{\text{WF}} - 1) \le v^*$，与 $\min_j \operatorname{Cap}_j(q'_j) > v^*$ 矛盾；故对全部 $k \neq j_0$ 均有 $q'_k \ge q_k^{\text{WF}}$。
+   对全部 $k = 1, \dots, F$ 求和得 $\sum_{k=1}^F q'_k \ge 1 + \sum_{k=1}^F q_k^{\text{WF}} = R_{\max} + 1 > R_{\max}$，矛盾！故 $q^{\text{WF}}$ 为全局整数极小极大最优分配。接下来记 $U_{\text{stack}} = [U_1^{(q_1^{\text{WF}})}; \dots; U_F^{(q_F^{\text{WF}})}]$ 与 $U_{\text{comp}} = \operatorname{orth}(U_{\text{stack}})$。因对每一 $j \in [F]$ 均有 $\operatorname{row}(U_j^{(q_j^{\text{WF}})}) \subseteq \operatorname{row}(U_{\text{stack}}) = \operatorname{row}(U_{\text{comp}})$，相应正交投影在 Loewner 偏序下满足 $\Pi_{\text{comp}} \succeq \Pi_j^{(q_j^{\text{WF}})}$，从而
+   $$
+   \|U_{\text{comp}} W_j^\top\|_F^2 = \operatorname{Tr}\big(W_j \Pi_{\text{comp}} W_j^\top\big) \;\ge\; \operatorname{Tr}\big(W_j \Pi_j^{(q_j^{\text{WF}})} W_j^\top\big) = \sum_{i=1}^{q_j^{\text{WF}}} \sigma_{j,i}^2 = \|W_j\|_F^2 \operatorname{Cap}_j(q_j^{\text{WF}}) \quad \forall j \in [F].
+   $$
+
+3. *第 (c) 部分 —— 零泄漏补空间、$P_\perp$ 敏感度反馈与单主干蒸馏界：*
+   - *(i) 精确零核心侵入：* 因 $U_0 U_0^\top = I_{r_0}$，有 $P_\perp U_0^\top = (I - U_0^\top U_0)U_0^\top = U_0^\top - U_0^\top I_{r_0} = 0$，故在每一步 $t \ge 0$ 恒有 $\|W_{\text{eff},\perp}^{(t)} U_0^\top\|_F = \|W_\perp^{(t)} P_\perp U_0^\top\|_F \equiv 0$。当 $W_{\text{ETF}} = A U_0$ 冻结（`requires_grad=False`）且 `bias=False` 时，$W_{\text{ETF}} P_\perp = A U_0 P_\perp = 0$ 与 $\delta_{\text{cone}}(W_{\text{ETF}}) = 0$ 在全部 $t$ 上恒等不变。
+   - *(ii) 精确正交 $P_\perp$ 反馈：* $G_\perp = (\nabla_x \mathcal{L}(X)) P_\perp$ 的每一行均满足 $G_\perp U_0^\top = (\nabla_x \mathcal{L}(X)) P_\perp U_0^\top = 0$。因此每一个右奇异向量 $v_i = \sigma_i^{-1} G_\perp^\top u_i$（$\sigma_i > 0$）满足 $U_0 v_i = \sigma_i^{-1} (G_\perp U_0^\top)^\top u_i = 0$，给出 $\|U_{\text{fb}} U_0^\top\|_F = 0$。
+   - *(iii) 单主干蒸馏保真度界：* 令 $\sigma_\Phi^2 := \mathbb{E}_x[\|\Phi_{\text{teach}}(x) - \mathbb{E}[\Phi_{\text{teach}}(x)]\|_2^2] = \operatorname{Tr}(\operatorname{Cov}(\Phi_{\text{teach}}))$ 与 $\Delta\Phi(x) := f_{\text{stu}}(x) - \Phi_{\text{teach}}(x)$，满足 $\varepsilon_{\text{dist}}^2 = \mathbb{E}_x[\|\Delta\Phi(x)\|_2^2] = \sigma_\Phi^2(1 - R_{\text{dist}}^2)$。对任意线性头 $w \in \mathbb{R}^{d_{\text{hid}}}$，Cauchy–Schwarz 不等式给出 $|w^\top \Delta\Phi(x)| \le \|w\|_2 \|\Delta\Phi(x)\|_2$，故 $\mathbb{E}[(w^\top \Delta\Phi(x))^2] \le \|w\|_2^2 \sigma_\Phi^2 (1 - R_{\text{dist}}^2)$。对任意 $L_\ell$-Lipschitz 损失 $\ell(\cdot, y)$，Jensen 不等式给出
+     $$
+     \big|\mathcal{R}(w, f_{\text{stu}}) - \mathcal{R}(w, \Phi_{\text{teach}})\big|
+     \;\le\; L_\ell\,\mathbb{E}\big[|w^\top \Delta\Phi(x)|\big]
+     \;\le\; L_\ell\,\sqrt{\mathbb{E}\big[(w^\top \Delta\Phi(x))^2\big]}
+     \;\le\; L_\ell \|w\|_2\,\sigma_\Phi\,\sqrt{1 - R_{\text{dist}}^2}. \qquad \square
+     $$
+
+---
+
 ## 参考文献（References）
 
 1. Abbe, E., Boix-Adserà, E., & Misiakiewicz, T. (2022). *The merged-staircase property.* COLT 2022. [arXiv:2202.08658](https://arxiv.org/abs/2202.08658)
@@ -851,3 +1208,10 @@ $$
 118. Zhang, B., & Sennrich, R. (2019). *Root Mean Square Layer Normalization (RMSNorm).* NeurIPS 2019. [arXiv:1910.07467](https://arxiv.org/abs/1910.07467)
 119. Zhong, Z., Liu, Z., Tegmark, M., & Andreas, J. (2023). *The Clock and the Pizza.* NeurIPS 2023. [arXiv:2306.17844](https://arxiv.org/abs/2306.17844)
 120. Zhou, H., Vani, A., Larochelle, H., & Courville, A. (2022). *Fortuitous Forgetting in Connectionist Networks.* ICLR 2022. [arXiv:2202.00155](https://arxiv.org/abs/2202.00155)
+121. Borell, C. (1985). *Geometric bounds on the Ornstein–Uhlenbeck velocity process.* Probability Theory and Related Fields, 70(1):1–13.
+122. Courtade, T. A., & Kumar, G. R. (2014). *Which Boolean functions maximize mutual information on noisy inputs?* IEEE Transactions on Information Theory, 60(8):4515–4525. [arXiv:1302.2512](https://arxiv.org/abs/1302.2512)
+123. Crouzeix, M. (2007). *Numerical range and functional calculus in Hilbert space.* Journal of Functional Analysis, 244(2):668–690.
+124. Crouzeix, M., & Palencia, C. (2017). *The numerical range is a $(1 + \sqrt{2})$-spectral set.* SIAM Journal on Matrix Analysis and Applications, 38(2):649–655. [arXiv:1702.00668](https://arxiv.org/abs/1702.00668)
+125. Gotsman, C., & Linial, N. (1994). *Spectral properties of threshold functions.* Combinatorica, 14(1):35–50.
+126. O'Donnell, R. (2014). *Analysis of Boolean Functions.* Cambridge University Press. (Author-updated edition: [arXiv:2105.10386](https://arxiv.org/abs/2105.10386))
+127. Trefethen, L. N., & Embree, M. (2005). *Spectra and Pseudospectra: The Behavior of Nonnormal Matrices and Operators.* Princeton University Press.

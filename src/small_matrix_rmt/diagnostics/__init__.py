@@ -15,6 +15,7 @@ from ..adapters import (
     RMSNorm,
     SmallCharGPT,
     SmallMLP,
+    SmallRecurrentTrunk,
     SmallResMLP,
     SmallTransformer,
     SmallViT,
@@ -76,6 +77,7 @@ from ..metrics import (
     compute_table2_structural_score,
     diagnose_mlp,
     diagnose_model,
+    diagnose_recurrent_stability,
     diagnose_resmlp,
     diagnose_transformer,
     exact_qap_moments,
@@ -83,6 +85,7 @@ from ..metrics import (
     k_ent_raw_null,
     k_gram_null,
     legacy_table2_score,
+    TrainingHealthProbe,
     wishart_kappa2_null,
 )
 from ..scalability import (
@@ -107,6 +110,7 @@ __all__ = [
     "SmallMLP",
     "PreRMSNormResBlock",
     "SmallResMLP",
+    "SmallRecurrentTrunk",
     "PreRMSNormTransformerBlock",
     "SmallTransformer",
     "SmallViT",
@@ -153,6 +157,8 @@ __all__ = [
     "diagnose_resmlp",
     "diagnose_transformer",
     "diagnose_model",
+    "diagnose_recurrent_stability",
+    "TrainingHealthProbe",
     # concept
     "compute_concept_core_overlap",
     "compute_component_overlap_resmlp",

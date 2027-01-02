@@ -703,23 +703,44 @@ def compile_outline_scratchpad(
 def procrustes_align_frame(
     u_ref: ArrayLike,
     u_new: ArrayLike,
-) -> Tuple[np.ndarray, float]:
-    """Closed-form orthogonal Procrustes alignment ``Q* = argmin_{Q in O(r)} ||Q u_new - u_ref||_F``.
+    min_sv_tol: float = 1e-6,
+    return_info: bool = False,
+) -> Union[Tuple[np.ndarray, float], Dict[str, Any]]:
+    """Closed-form orthogonal Procrustes alignment with deterministic positive-diag QR and sv guard."""
+    def _pos_qr_rows(mat: ArrayLike) -> np.ndarray:
+        arr = _to_f64_np(mat)
+        if arr.ndim != 2:
+            raise ValueError(f"Expected 2D frame basis (r, d_in), got {arr.shape}.")
+        if arr.shape[0] == 0:
+            return arr
+        q, r_mat = np.linalg.qr(arr.T, mode="reduced")
+        signs = np.where(np.diag(r_mat) >= 0.0, 1.0, -1.0)
+        return (q * signs[None, :]).T
 
-    Computes the SVD of ``u_ref @ u_new.T = U Sigma V^T`` and returns ``(Q_star, align_err)``
-    where ``Q_star = U @ V^T`` lies in ``O(r)`` and ``align_err = ||Q_star @ u_new - u_ref||_F``.
-    """
-    ur = _orthonormalize_rows(u_ref)
-    un = _orthonormalize_rows(u_new)
+    ur = _pos_qr_rows(u_ref)
+    un = _pos_qr_rows(u_new)
     if ur.shape != un.shape:
         raise ValueError(f"u_ref and u_new must share shape (r, d_in), got {ur.shape} vs {un.shape}.")
     if ur.shape[0] == 0:
-        return np.zeros((0, 0), dtype=np.float64), 0.0
+        q_empty = np.zeros((0, 0), dtype=np.float64)
+        if not return_info:
+            return q_empty, 0.0
+        return {"Q_star": q_empty, "align_err": 0.0, "s_min": 0.0, "is_degenerate": False, "sv": []}
     m = ur @ un.T
-    u, _, vt = np.linalg.svd(m, full_matrices=False)
+    u, s, vt = np.linalg.svd(m, full_matrices=False)
     q_star = u @ vt
     align_err = float(np.linalg.norm(q_star @ un - ur, "fro"))
-    return q_star, align_err
+    s_min = float(s[-1])
+    is_deg = bool(s_min < float(min_sv_tol))
+    if not return_info:
+        return q_star, align_err
+    return {
+        "Q_star": q_star,
+        "align_err": align_err,
+        "s_min": s_min,
+        "is_degenerate": is_deg,
+        "sv": [float(v) for v in s],
+    }
 
 
 def _procrustes_align_rows(u_new: np.ndarray, u_ref: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -807,8 +828,11 @@ class MultiModelOutlineScratchpad(nn.Module):
             else:
                 setattr(self, f"b2_{m}", None)
 
-    def encode(self, x: torch.Tensor) -> torch.Tensor:
+    def encode(self, x: torch.Tensor, chunk_size: Optional[int] = None) -> torch.Tensor:
         """Encode inputs into exact ``d_hid``-dim ``[h_core (ETF) || h_res (scratchpad)]``."""
+        if chunk_size is not None and int(chunk_size) > 0 and x.ndim >= 2 and x.shape[0] > int(chunk_size):
+            cs = int(chunk_size)
+            return torch.cat([self.encode(x[i : i + cs]) for i in range(0, x.shape[0], cs)], dim=0)
         h_core = F.relu(F.linear(x, self.w_core))
         s_hat = F.linear(h_core, self.d_etf)
         s_aligned = F.linear(s_hat, self.core_frame_rot)
@@ -1206,6 +1230,31 @@ class ConceptProgram:
         }
         return _inst.assert_finite_json(payload)
 
+    def admit_candidate(
+        self,
+        haar_stat: Any,
+        eval_fn: Any,
+        features: ArrayLike,
+        U_cand: ArrayLike,
+        sens_fn: Any,
+        X_probe: ArrayLike,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """Evaluate candidate concept core via Theorem U7(c) Triple-Gate Admission."""
+        return triple_gate_admit(haar_stat, eval_fn, features, U_cand, sens_fn, X_probe, **kwargs)
+
+    def distill_trunk(
+        self,
+        d_in: Optional[int] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """Distill this program's scratchpad model into a single inference trunk (Theorem U8(c))."""
+        if self.model is None or not hasattr(self.model, "encode"):
+            raise ValueError("distill_trunk requires a scratchpad program.model exposing encode().")
+        dim_in = int(getattr(self.model, "d_in") if d_in is None else d_in)
+        u_ref = kwargs.pop("U0_true", self.core.U_hat)
+        return distill_to_single_trunk(self.model, d_in=dim_in, U0_true=u_ref, **kwargs)
+
 
 def verify_round_trip(
     program_or_model: Union[ConceptProgram, ConceptCore, nn.Module, ArrayLike],
@@ -1549,6 +1598,140 @@ def compile_program(
     return program
 
 
+def triple_gate_admit(
+    haar_stat: Any,
+    eval_fn: Any,
+    features: ArrayLike,
+    U_cand: ArrayLike,
+    sens_fn: Any,
+    X_probe: ArrayLike,
+    z_stop: float = 2.5,
+    tau_zero: float = 0.05,
+    tau_flip: float = 0.20,
+    tau_sens: float = 10.0,
+) -> Dict[str, Any]:
+    """Theorem U7(c) Triple-Gate Admission: Haar null AND (zero + sign-flip) utility AND sensitivity."""
+    if isinstance(haar_stat, dict):
+        if "z" in haar_stat:
+            haar_z = float(haar_stat["z"])
+            gate1 = bool(haar_z > z_stop)
+        elif "z_score" in haar_stat:
+            haar_z = float(haar_stat["z_score"])
+            gate1 = bool(haar_z > z_stop)
+        elif "z_scores" in haar_stat and len(haar_stat["z_scores"]) > 0:
+            haar_z = float(haar_stat["z_scores"][0])
+            gate1 = bool(haar_z > z_stop)
+        else:
+            haar_z = float("nan")
+            gate1 = bool(haar_stat.get("passed", False))
+    else:
+        haar_z = float(haar_stat)
+        gate1 = bool(math.isfinite(haar_z) and haar_z > z_stop)
+
+    f_np = _to_f64_np(features)
+    u = _orthonormalize_rows(U_cand)
+    p = u.T @ u
+    eye = np.eye(p.shape[0], dtype=np.float64)
+    loss_base = float(eval_fn(f_np))
+    loss_zero = float(eval_fn(f_np @ (eye - p)))
+    loss_flip = float(eval_fn(f_np @ (eye - 2.0 * p)))
+    delta_zero = loss_zero - loss_base
+    delta_flip = loss_flip - loss_base
+    ratio = (delta_flip / delta_zero) if abs(delta_zero) > 1e-12 else None
+    gate2 = bool(delta_zero >= tau_zero and delta_flip >= tau_flip)
+
+    s_pert = float(sens_fn(X_probe, u))
+    gate3 = bool(math.isfinite(s_pert) and s_pert <= tau_sens)
+    return {
+        "admitted": bool(gate1 and gate2 and gate3),
+        "gate1_haar": gate1,
+        "gate2_causal": gate2,
+        "gate3_sens": gate3,
+        "haar_z": haar_z,
+        "delta_zero": float(delta_zero),
+        "delta_flip": float(delta_flip),
+        "flip_over_zero_ratio": None if ratio is None else float(ratio),
+        "s_pert": s_pert,
+    }
+
+
+def distill_to_single_trunk(
+    scratchpad: nn.Module,
+    d_in: int,
+    hidden_dims: Sequence[int] = (64, 64),
+    activation: str = "relu",
+    n_train: int = 4096,
+    n_eval: int = 1024,
+    steps: int = 600,
+    batch_size: int = 256,
+    lr: float = 3e-3,
+    weight_decay: float = 1e-4,
+    seed: int = 0,
+    device: str = "cpu",
+    U0_true: Optional[ArrayLike] = None,
+) -> Dict[str, Any]:
+    """Theorem U8(c)(iii): distill multi-teacher scratchpad to one SmallMLP + FP64 weights."""
+    dev = torch.device(device)
+    rng = np.random.default_rng(seed)
+    z_tr_np = rng.normal(0.0, 1.0, size=(int(n_train), int(d_in)))
+    z_ev_np = rng.normal(0.0, 1.0, size=(int(n_eval), int(d_in)))
+
+    was_training = scratchpad.training
+    t_buf = next(scratchpad.buffers(), next(scratchpad.parameters(), None))
+    t_dt = t_buf.dtype if t_buf is not None else torch.float32
+    t_dev = t_buf.device if t_buf is not None else dev
+    scratchpad.eval()
+    with torch.no_grad():
+        y_tr = scratchpad.encode(torch.tensor(z_tr_np, dtype=t_dt, device=t_dev)).to(device=dev, dtype=torch.float32)  # type: ignore[operator]
+        y_ev = scratchpad.encode(torch.tensor(z_ev_np, dtype=t_dt, device=t_dev)).to(device=dev, dtype=torch.float32)  # type: ignore[operator]
+    if was_training:
+        scratchpad.train()
+
+    d_out = int(y_tr.shape[-1])
+    torch.manual_seed(seed)
+    student = _adapters.SmallMLP([int(d_in), *[int(h) for h in hidden_dims], d_out], activation=activation, bias=True).to(dev)
+    opt = torch.optim.AdamW(student.parameters(), lr=float(lr), weight_decay=float(weight_decay))
+    x_tr = torch.tensor(z_tr_np, dtype=torch.float32, device=dev)
+    x_ev = torch.tensor(z_ev_np, dtype=torch.float32, device=dev)
+    bs = min(int(batch_size), int(n_train))
+    gen = torch.Generator(device=dev)
+    gen.manual_seed(seed + 17)
+    loss_final = 0.0
+    student.train()
+    for _ in range(int(steps)):
+        idx = torch.randint(0, int(n_train), (bs,), generator=gen, device=dev)
+        pred = student(x_tr[idx])
+        loss = F.mse_loss(pred, y_tr[idx])
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        loss_final = float(loss.item())
+
+    student.eval()
+    with torch.no_grad():
+        pred_ev = student(x_ev)
+        ss_res = float(torch.sum((pred_ev - y_ev) ** 2).item())
+        yc = y_ev - y_ev.mean(dim=0, keepdim=True)
+        ss_tot = float(torch.sum(yc * yc).item())
+        distill_r2 = float(1.0 - ss_res / max(ss_tot, 1e-30))
+
+    u_ref = U0_true if U0_true is not None else (
+        scratchpad.u0_hat.detach().cpu().numpy() if hasattr(scratchpad, "u0_hat") else None
+    )
+    rt_info: Optional[Dict[str, Any]] = None
+    if u_ref is not None:
+        rt_info = verify_round_trip(student, U0_true=u_ref, fr_core=max(0.0, min(1.0, distill_r2)), fr_oracle=1.0, n_z=1024, seed=seed)
+
+    fp64_weights = {k: v.detach().double().cpu().numpy() for k, v in student.state_dict().items()}
+    return {
+        "student_model": student.cpu(),
+        "distill_r2": distill_r2,
+        "round_trip": rt_info,
+        "fp64_export_weights": fp64_weights,
+        "loss_final": loss_final,
+    }
+
+
 __all__ = [
     "COMPILE_MODES",
     "ConceptCore",
@@ -1563,4 +1746,7 @@ __all__ = [
     "compile_program",
     "procrustes_align_frame",
     "verify_round_trip",
+    # v1.1.0: Theorems U7(c) & U8(c)
+    "triple_gate_admit",
+    "distill_to_single_trunk",
 ]

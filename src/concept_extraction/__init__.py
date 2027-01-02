@@ -12,6 +12,7 @@ from small_matrix_rmt.extraction import (
     ProjectedTrunkMLP,
     adaptive_probe_sigma,
     align_core_baseline,
+    allocate_family_quotas,
     chordal_welch_bound,
     compile_etf_core,
     compile_proj_core,
@@ -51,7 +52,7 @@ from small_matrix_rmt.extraction import (
 )
 from small_matrix_rmt.gauge import align_networks_gauge, canonical_balance_mlp
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "__version__",
@@ -85,6 +86,7 @@ __all__ = [
     "repcore_proj",
     "repcore_distill",
     "pr_cond_repcore_localize",
+    "allocate_family_quotas",
     "compose_direct_sum_2r",
     "compose_direct_sum_r",
     "compose_rotated_ortho_q",

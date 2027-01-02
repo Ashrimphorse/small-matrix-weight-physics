@@ -8,6 +8,7 @@ from .operators import (
     ProjectedTrunkMLP,
     adaptive_probe_sigma,
     align_core_baseline,
+    allocate_family_quotas,
     chordal_welch_bound,
     compile_etf_core,
     compile_proj_core,
@@ -71,6 +72,7 @@ __all__ = [
     "repcore_distill",
     "pr_cond_repcore_localize",
     # Pillar 4: Zero-retraining composition
+    "allocate_family_quotas",
     "compose_direct_sum_2r",
     "compose_direct_sum_r",
     "compose_rotated_ortho_q",

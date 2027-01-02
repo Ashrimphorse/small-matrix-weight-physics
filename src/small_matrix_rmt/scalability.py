@@ -323,6 +323,7 @@ def fast_vjp_m4_bending(
     output_variance_reduction: str = "pca_stiefel",
     independent_sketch: bool = True,
     n_sketch: int = 64,
+    per_head: bool = False,
 ) -> Dict[str, Any]:
     """Compute ``F_NL``, ``dirichlet_wh``, ``E_bend``, and ``r_bend`` in ``O(K M L d^2)``.
 
@@ -588,9 +589,65 @@ def fast_vjp_m4_bending(
 
     if dev.type == "cuda":
         torch.cuda.synchronize(dev)
+    per_head_metrics: Optional[List[Dict[str, Any]]] = None
+    if per_head:
+        per_head_metrics = []
+        if d_out == 1:
+            per_head_metrics.append(
+                {
+                    "head_idx": 0,
+                    "F_NL": f_nl,
+                    "dirichlet_wh": dirichlet_wh,
+                    "E_bend": e_bend,
+                    "r_bend": None if r_bend is None else float(r_bend),
+                    "var_y": cov_y_trace,
+                }
+            )
+        else:
+            for h_idx in range(d_out):
+                gh_parts: List[torch.Tensor] = []
+                for start in range(0, m_eff, cs):
+                    end = min(start + cs, m_eff)
+                    zc = z_all[start:end].clone().detach().requires_grad_(True)
+                    yc = mod_eval(zc)
+                    if yc.ndim > 2:
+                        yc = yc.reshape(yc.shape[0], -1)
+                    gh = torch.autograd.grad(yc[:, h_idx].sum(), zc, create_graph=False)[0]
+                    gh_parts.append(gh.detach().reshape(end - start, d_in_flat).double())
+                with torch.no_grad():
+                    gh_all = torch.cat(gh_parts, dim=0)
+                    gh_mean = gh_all.mean(dim=0, keepdim=True)
+                    gh_c = gh_all - gh_mean
+                    j_bar_h = float((gh_mean * gh_mean).sum().item())
+                    var_y_h = float((y_c_full[:, h_idx] ** 2).mean().item())
+                    if use_exact_cov:
+                        sig_h = (gh_c.T @ gh_c) * inv_m
+                        sig_h = 0.5 * (sig_h + sig_h.T)
+                        ev_h = torch.linalg.eigvalsh(sig_h).clamp_min(0.0).cpu().numpy()
+                        tr_sig_h = float(np.sum(ev_h))
+                        r_bend_h = 0.0 if tr_sig_h <= 1e-30 else float(_erank_from_weights(ev_h))
+                    else:
+                        tr_sig_h = float((gh_c * gh_c).sum().item() * inv_m)
+                        r_bend_h = None
+                    f_nl_h = float(max(0.0, min(1.0, 1.0 - j_bar_h / var_y_h))) if var_y_h > 1e-30 else 0.0
+                    d_wh_h = float((j_bar_h + tr_sig_h) / var_y_h) if var_y_h > 1e-30 else None
+                    per_head_metrics.append(
+                        {
+                            "head_idx": int(h_idx),
+                            "F_NL": f_nl_h,
+                            "dirichlet_wh": d_wh_h,
+                            "E_bend": float(tr_sig_h / scale_norm_sq),
+                            "r_bend": r_bend_h,
+                            "var_y": var_y_h,
+                        }
+                    )
+        if orig_training:
+            model.train()
+    if dev.type == "cuda":
+        torch.cuda.synchronize(dev)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
-    return {
+    result: Dict[str, Any] = {
         "input_shape": shape_t,
         "d_in_flat": d_in_flat,
         "d_out": d_out,
@@ -614,6 +671,9 @@ def fast_vjp_m4_bending(
         "scale_prod_sq": scale_norm_sq,
         "elapsed_ms": float(elapsed_ms),
     }
+    if per_head_metrics is not None:
+        result["per_head_metrics"] = per_head_metrics
+    return result
 
 
 # ---------------------------------------------------------------------------

@@ -12,7 +12,9 @@ from .operators import (
     compile_outline_scratchpad,
     compile_program,
     compose_lora_tsv_polar,
+    distill_to_single_trunk,
     procrustes_align_frame,
+    triple_gate_admit,
     verify_round_trip,
 )
 
@@ -30,4 +32,7 @@ __all__ = [
     "compile_program",
     "procrustes_align_frame",
     "verify_round_trip",
+    # v1.1.0: Theorems U7(c) & U8(c)
+    "triple_gate_admit",
+    "distill_to_single_trunk",
 ]

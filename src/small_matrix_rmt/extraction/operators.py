@@ -64,6 +64,7 @@ __all__ = [
     "repcore_distill",
     "pr_cond_repcore_localize",
     # Pillar 4: Zero-retraining composition
+    "allocate_family_quotas",
     "compose_direct_sum_2r",
     "compose_direct_sum_r",
     "compose_rotated_ortho_q",
@@ -391,6 +392,8 @@ def _resolve_r_list(
         mode = r_list.lower()
         if mode == "gd":
             return [int(max(1, min(min(w.shape), gavish_donoho_rank(w)))) for w in W_hat_list]
+        if mode == "gd_sv15":
+            return [int(max(1, min(min(w.shape), gavish_donoho_rank(w)))) for w in W_hat_list]
         if mode == "sv15":
             out: List[int] = []
             for w in W_hat_list:
@@ -444,6 +447,20 @@ def grassmann_proj_mean(
         raise ValueError("grassmann_proj_mean requires M >= 2 models.")
     d_in = W_hat_list[0].shape[1]
     ranks = _resolve_r_list(W_hat_list, r_list)
+    rank_crosscheck: Optional[Dict[str, Any]] = None
+    if isinstance(r_list, str) and r_list.lower() == "gd_sv15":
+        sv15_ranks = _resolve_r_list(W_hat_list, "sv15")
+        diffs = [abs(a - b) for a, b in zip(ranks, sv15_ranks)]
+        rank_crosscheck = {
+            "gd": list(ranks),
+            "sv15": list(sv15_ranks),
+            "max_abs_diff": int(max(diffs)) if diffs else 0,
+            "mean_abs_diff": float(np.mean(diffs)) if diffs else 0.0,
+            "agreement_exact": bool(all(d == 0 for d in diffs)),
+        }
+    alpha_est = float(np.mean(ranks) / d_in)
+    edge = free_prob_bulk_edge(M, min(max(alpha_est, 0.0), 1.0))
+    lambda_plus_free = float(edge["lambda_plus"])
 
     P_list: List[np.ndarray] = []
     for w, r_m in zip(W_hat_list, ranks):
@@ -469,9 +486,7 @@ def grassmann_proj_mean(
         order = np.argsort(evals)[::-1]
         evals = np.clip(evals[order], 0.0, None)
         evecs = evecs[:, order]
-        alpha_est = float(np.mean(ranks) / d_in)
-        edge = free_prob_bulk_edge(M, min(max(alpha_est, 0.0), 1.0))
-        r_hat = int(np.sum(evals > edge["lambda_plus"] + 1e-6))
+        r_hat = int(np.sum(evals > lambda_plus_free + 1e-6))
         null_means, null_stds, z_scores = [], [], []
 
     r_sel = r_hat if r_out is None else max(0, min(int(r_out), d_in))
@@ -479,7 +494,7 @@ def grassmann_proj_mean(
     cliff = float(evals[r_sel - 1] - evals[r_sel]) if 0 < r_sel < d_in else 0.0
     _check_finite("grassmann_proj_mean.P_bar", P_bar)
 
-    return {
+    out_dict: Dict[str, Any] = {
         "U0_hat": U0_hat,
         "r_hat": int(r_hat),
         "r_used": int(r_sel),
@@ -493,7 +508,14 @@ def grassmann_proj_mean(
         "null_stds": null_stds,
         "z_scores": z_scores,
         "spectral_cliff": cliff,
+        "lambda_plus_free": lambda_plus_free,
+        "discrepancy_haar_minus_free": (
+            float(null_means[0] - lambda_plus_free) if (use_deflated_null and null_means) else None
+        ),
     }
+    if rank_crosscheck is not None:
+        out_dict["rank_crosscheck"] = rank_crosscheck
+    return out_dict
 
 
 def grassmann_spec_gram(
@@ -2055,6 +2077,181 @@ def _pr_cond_localize_transformer(
     }
 
 
+def _sigmoid_np(x: np.ndarray) -> np.ndarray:
+    out = np.empty_like(x, dtype=np.float64)
+    pos = x >= 0.0
+    out[pos] = 1.0 / (1.0 + np.exp(-x[pos]))
+    ex = np.exp(x[~pos])
+    out[~pos] = ex / (1.0 + ex)
+    return out
+
+
+def _extract_recurrent_params_np(model: nn.Module) -> Tuple[str, List[Dict[str, Optional[np.ndarray]]]]:
+    sd = model.state_dict()
+    cell = str(getattr(model, "cell", "gru")).lower()
+    if cell not in ("gru", "rnn"):
+        cell = "gru"
+    n_layers = int(getattr(model, "n_layers", 0))
+    if n_layers <= 0:
+        idx = 0
+        while any(k.endswith(f"weight_ih_l{idx}") for k in sd):
+            idx += 1
+        n_layers = idx
+    if n_layers <= 0:
+        raise ValueError("Model does not expose recurrent '*weight_ih_l0' parameters.")
+    params: List[Dict[str, Optional[np.ndarray]]] = []
+    for i in range(n_layers):
+        k_ih = next(k for k in sd if k.endswith(f"weight_ih_l{i}"))
+        prefix = k_ih[: -len(f"weight_ih_l{i}")]
+        params.append(
+            {
+                "w_ih": _to_f64_np(sd[k_ih]),
+                "w_hh": _to_f64_np(sd[f"{prefix}weight_hh_l{i}"]),
+                "b_ih": _to_f64_np(sd[f"{prefix}bias_ih_l{i}"]) if f"{prefix}bias_ih_l{i}" in sd else None,
+                "b_hh": _to_f64_np(sd[f"{prefix}bias_hh_l{i}"]) if f"{prefix}bias_hh_l{i}" in sd else None,
+            }
+        )
+    return cell, params
+
+
+def _run_recurrent_layer_np(
+    u_seq: np.ndarray,
+    lyr: Dict[str, Optional[np.ndarray]],
+    cell: str,
+) -> np.ndarray:
+    bsz, seq_len, _ = u_seq.shape
+    w_ih, w_hh = lyr["w_ih"], lyr["w_hh"]
+    b_ih, b_hh = lyr["b_ih"], lyr["b_hh"]
+    assert w_ih is not None and w_hh is not None
+    d_hid = int(w_hh.shape[1])
+    gi_seq = u_seq @ w_ih.T + (0.0 if b_ih is None else b_ih)
+    h = np.zeros((bsz, d_hid), dtype=np.float64)
+    out = np.empty((bsz, seq_len, d_hid), dtype=np.float64)
+    for t in range(seq_len):
+        gi = gi_seq[:, t, :]
+        gh = h @ w_hh.T + (0.0 if b_hh is None else b_hh)
+        if cell == "rnn":
+            h = np.tanh(gi + gh)
+        else:
+            r = _sigmoid_np(gi[:, :d_hid] + gh[:, :d_hid])
+            z = _sigmoid_np(gi[:, d_hid : 2 * d_hid] + gh[:, d_hid : 2 * d_hid])
+            h = (1.0 - z) * np.tanh(gi[:, 2 * d_hid :] + r * gh[:, 2 * d_hid :]) + z * h
+        out[:, t, :] = h
+    return out
+
+
+def _pr_cond_localize_temporal(
+    model_a: nn.Module,
+    model_b: nn.Module,
+    n_probes: int,
+    n_null: int,
+    z_thresh: float,
+    dc_thresh: float,
+    q_cca: int,
+    ridge_frac: float,
+    seed: int,
+    seq_len: Optional[int],
+    probe_sequences: Optional[ArrayLike],
+) -> Dict[str, Any]:
+    """Theorem U6(a) causal time-constant pre-linear Active-PR Haar null for RNN/GRU trunks."""
+    cell_a, params_a = _extract_recurrent_params_np(model_a)
+    cell_b, params_b = _extract_recurrent_params_np(model_b)
+    if len(params_a) != len(params_b):
+        raise ValueError(f"Recurrent depth mismatch: {len(params_a)} vs {len(params_b)}.")
+    d_in = int(params_a[0]["w_ih"].shape[1])  # type: ignore[union-attr]
+    rng = np.random.default_rng(seed)
+
+    if probe_sequences is not None:
+        x_seq = _to_f64_np(probe_sequences)
+        if x_seq.ndim != 3 or x_seq.shape[2] != d_in:
+            raise ValueError(f"probe_sequences must have shape (B, T, {d_in}), got {x_seq.shape}.")
+    else:
+        t_use = 10 if seq_len is None else max(2, int(seq_len))
+        b_use = max(64, int(n_probes) // t_use)
+        rho = 0.75
+        scale = math.sqrt(1.0 - rho * rho)
+        x_seq = np.empty((b_use, t_use, d_in), dtype=np.float64)
+        x_seq[:, 0, :] = rng.normal(0.0, 1.0, size=(b_use, d_in))
+        for t in range(1, t_use):
+            x_seq[:, t, :] = rho * x_seq[:, t - 1, :] + scale * rng.normal(0.0, 1.0, size=(b_use, d_in))
+
+    u_a, u_b = x_seq, x_seq
+    states_a: List[np.ndarray] = []
+    states_b: List[np.ndarray] = []
+    inputs_b: List[np.ndarray] = []
+    for la, lb in zip(params_a, params_b):
+        inputs_b.append(u_b)
+        u_a = _run_recurrent_layer_np(u_a, la, cell_a)
+        u_b = _run_recurrent_layer_np(u_b, lb, cell_b)
+        states_a.append(u_a)
+        states_b.append(u_b)
+
+    c_raw_list, null_mu_list, null_sd_list = [], [], []
+    dc_list, z_list, p_emp_list, r_eff_list = [], [], [], []
+    n_null_use = max(1, int(n_null))
+    for idx in range(len(params_b)):
+        ha = states_a[idx].reshape(-1, states_a[idx].shape[-1])
+        hb = states_b[idx].reshape(-1, states_b[idx].shape[-1])
+        if idx == 0:
+            b_prev = np.zeros((ha.shape[1], 0), dtype=np.float64)
+            ht_a, ht_b = ha, hb
+        else:
+            pa = states_a[idx - 1].reshape(-1, states_a[idx - 1].shape[-1])
+            pb = states_b[idx - 1].reshape(-1, states_b[idx - 1].shape[-1])
+            b_prev = _joint_span_basis(pa, pb, eig_frac=1e-3)
+            ht_a = _linear_residualize(ha, b_prev)
+            ht_b = _linear_residualize(hb, b_prev)
+        c_obs = _ridge_top_q_cca_sq(ht_a, ht_b, q=q_cca, ridge_frac=ridge_frac)
+
+        in_b = inputs_b[idx]
+        in_flat = in_b.reshape(-1, in_b.shape[-1])
+        v_eff, r_eff = _active_pr_subspace(in_flat - np.mean(in_flat, axis=0, keepdims=True))
+        r_eff_list.append(int(r_eff))
+        pi_perp = np.eye(in_b.shape[-1], dtype=np.float64) - v_eff @ v_eff.T
+
+        null_vals = np.empty(n_null_use, dtype=np.float64)
+        for j in range(n_null_use):
+            # Time-constant pre-linear orthogonal rotation R_q in O(d_{l-1})
+            q_rot = _haar_orthogonal(r_eff, rng)
+            r_full = v_eff @ q_rot @ v_eff.T + pi_perp
+            in_rot = in_b @ r_full.T
+            hb_n = _run_recurrent_layer_np(in_rot, params_b[idx], cell_b).reshape(-1, hb.shape[1])
+            ht_bn = hb_n if idx == 0 else _linear_residualize(hb_n, b_prev)
+            null_vals[j] = _ridge_top_q_cca_sq(ht_a, ht_bn, q=q_cca, ridge_frac=ridge_frac)
+
+        mu = float(np.mean(null_vals))
+        sd = float(np.std(null_vals, ddof=1)) if n_null_use > 1 else 0.0
+        dc = float(c_obs - mu)
+        z = float(dc / max(sd, 0.015))
+        p_emp = float((1 + int(np.sum(null_vals >= c_obs))) / (n_null_use + 1))
+        c_raw_list.append(float(c_obs))
+        null_mu_list.append(mu)
+        null_sd_list.append(sd)
+        dc_list.append(dc)
+        z_list.append(z)
+        p_emp_list.append(p_emp)
+
+    k_star = 0
+    for idx in range(len(z_list)):
+        if z_list[idx] > z_thresh and dc_list[idx] > dc_thresh:
+            k_star = idx + 1
+        else:
+            break
+
+    return {
+        "k_star_pred": int(k_star),
+        "z_cond_per_layer": z_list,
+        "delta_c_per_layer": dc_list,
+        "c_raw_per_layer": c_raw_list,
+        "null_mean_per_layer": null_mu_list,
+        "null_std_per_layer": null_sd_list,
+        "p_emp_per_layer": p_emp_list,
+        "r_eff_per_layer": r_eff_list,
+        "sigma_probe": 1.0,
+        "arch": "recurrent",
+    }
+
+
 def pr_cond_repcore_localize(
     model_a: nn.Module,
     model_b: nn.Module,
@@ -2067,12 +2264,20 @@ def pr_cond_repcore_localize(
     ridge_frac: float = 2e-2,
     seed: int = 0,
     seq_len: Optional[int] = None,
+    temporal_mode: bool = False,
+    probe_sequences: Optional[ArrayLike] = None,
 ) -> Dict[str, Any]:
-    """Theorem 3b PR-CondRepCore depth-adaptive data-free concept localizer.
+    """Theorem 3b / U6(a) PR-CondRepCore depth-adaptive data-free concept localizer.
 
-    Supports ``arch in {'mlp', 'resmlp', 'transformer'}``.
+    Supports ``arch in {'mlp', 'resmlp', 'transformer', 'recurrent'}`` and
+    ``temporal_mode=True`` for stateful GRU/RNN trunks.
     """
     a = arch.lower()
+    if temporal_mode or a in ("recurrent", "gru", "rnn"):
+        return _pr_cond_localize_temporal(
+            model_a, model_b, n_probes, n_null, z_thresh, dc_thresh, q_cca, ridge_frac, seed,
+            seq_len=seq_len, probe_sequences=probe_sequences,
+        )
     if a == "mlp":
         return _pr_cond_localize_mlp(
             model_a, model_b, n_probes, n_null, z_thresh, dc_thresh, q_cca, ridge_frac, seed
@@ -2086,7 +2291,7 @@ def pr_cond_repcore_localize(
             model_a, model_b, n_probes, n_null, z_thresh, dc_thresh, q_cca, ridge_frac, seed,
             seq_len=seq_len,
         )
-    raise ValueError(f"Unsupported arch {arch!r}; expected 'mlp', 'resmlp', or 'transformer'.")
+    raise ValueError(f"Unsupported arch {arch!r}; expected 'mlp', 'resmlp', 'transformer', or 'recurrent'.")
 
 
 # ---------------------------------------------------------------------------
@@ -2109,17 +2314,90 @@ def _orthonormalize_rows(U: ArrayLike) -> np.ndarray:
     return (q * signs[None, :]).T
 
 
+def allocate_family_quotas(
+    sv_or_W_list: Sequence[ArrayLike],
+    max_total_rank: int,
+    min_quota: int = 1,
+) -> Dict[str, Any]:
+    """Exact Theorem U8(b) minimax water-filling fair quota allocation across F families."""
+    if len(sv_or_W_list) == 0:
+        raise ValueError("sv_or_W_list must be non-empty.")
+    r_max = int(max_total_rank)
+    q_min = max(0, int(min_quota))
+    p_list: List[np.ndarray] = []
+    cum_list: List[np.ndarray] = []
+    ranks: List[int] = []
+    for item in sv_or_W_list:
+        arr = _to_f64_np(item)
+        if arr.ndim == 2:
+            sv = np.linalg.svd(arr, compute_uv=False)
+        elif arr.ndim == 1:
+            sv = np.sort(np.abs(arr))[::-1]
+        else:
+            raise ValueError(f"Expected 1D singular values or 2D matrix, got {arr.shape}.")
+        e = sv * sv
+        tot = float(np.sum(e))
+        p = (e / tot) if tot > 1e-30 else np.full_like(e, 1.0 / max(1, e.size))
+        p_list.append(p)
+        cum_list.append(np.cumsum(p))
+        ranks.append(int(p.size))
+
+    quotas = [min(q_min, r) for r in ranks]
+    if sum(quotas) > r_max:
+        raise ValueError(
+            f"Minimum quotas sum to {sum(quotas)}, exceeding max_total_rank={r_max}."
+        )
+    while sum(quotas) < r_max:
+        candidates = [j for j, (q, r) in enumerate(zip(quotas, ranks)) if q < r]
+        if not candidates:
+            break
+        best_j = min(
+            candidates,
+            key=lambda j: (
+                0.0 if quotas[j] == 0 else float(cum_list[j][quotas[j] - 1]),
+                -float(p_list[j][quotas[j]]),
+            ),
+        )
+        quotas[best_j] += 1
+
+    caps = [0.0 if q == 0 else float(cum_list[j][q - 1]) for j, q in enumerate(quotas)]
+    return {
+        "quotas": quotas,
+        "captured_energy_per_family": caps,
+        "min_captured_energy": float(min(caps)),
+        "total_allocated": int(sum(quotas)),
+    }
+
+
 def compose_direct_sum_2r(
     U_list: Sequence[ArrayLike],
     d_out: int,
     seed: int = 0,
     return_info: bool = False,
+    quotas: Optional[Sequence[int]] = None,
+    max_total_rank: Optional[int] = None,
+    sv_list: Optional[Sequence[ArrayLike]] = None,
 ) -> Union[np.ndarray, Dict[str, Any]]:
-    """Regime I exact coordinate-disjoint antithetic 2r direct-sum (Theorem 4a)."""
+    """Regime I exact coordinate-disjoint antithetic 2r direct-sum (Theorems 4a & U8(b))."""
     if len(U_list) == 0:
         raise ValueError("U_list must be non-empty.")
     u_orth = [_orthonormalize_rows(u) for u in U_list]
     d_in = u_orth[0].shape[1]
+
+    quota_info: Optional[Dict[str, Any]] = None
+    if quotas is not None:
+        q_use = [int(max(0, min(int(q), u.shape[0]))) for q, u in zip(quotas, u_orth)]
+        if len(q_use) != len(u_orth):
+            raise ValueError("quotas length must match U_list length.")
+        u_orth = [u[:q] for u, q in zip(u_orth, q_use)]
+        quota_info = {"quotas": q_use}
+    elif max_total_rank is not None:
+        spec = sv_list if sv_list is not None else [np.ones(u.shape[0]) for u in u_orth]
+        alloc = allocate_family_quotas(spec, max_total_rank=int(max_total_rank), min_quota=1)
+        q_use = [min(q, u.shape[0]) for q, u in zip(alloc["quotas"], u_orth)]
+        u_orth = [u[:q] for u, q in zip(u_orth, q_use)]
+        quota_info = alloc
+
     r_list = [u.shape[0] for u in u_orth]
     min_req = sum(2 * r for r in r_list)
     if min_req > d_out:
@@ -2152,7 +2430,7 @@ def compose_direct_sum_2r(
 
     if not return_info:
         return w_comp
-    return {
+    res: Dict[str, Any] = {
         "W_comp": w_comp,
         "Q_list": q_list,
         "block_slices": block_slices,
@@ -2160,6 +2438,25 @@ def compose_direct_sum_2r(
         "rho_lin": float(sum(r_list) / d_out),
         "rho_relu": float(min_req / d_out),
     }
+    if quota_info is not None:
+        res["quotas"] = quota_info["quotas"]
+        # Exact subspace capture across full cross-orthogonalized row basis of w_comp
+        _, sc, vtc = np.linalg.svd(w_comp, full_matrices=False)
+        keep = vtc[sc > 1e-12]
+        pi_comp = keep.T @ keep if keep.size > 0 else np.zeros((d_in, d_in), dtype=np.float64)
+        caps = []
+        for idx_f, u_orig in enumerate(U_list):
+            uo = _orthonormalize_rows(u_orig)
+            if sv_list is not None:
+                sv = _to_f64_np(sv_list[idx_f]).ravel()[: uo.shape[0]]
+                wm = sv[:, None] * uo
+            else:
+                wm = uo
+            denom = float(np.sum(wm * wm))
+            caps.append(float(np.trace(wm @ pi_comp @ wm.T) / denom) if denom > 1e-30 else 0.0)
+        res["captured_energy_per_family"] = caps
+        res["min_captured_energy"] = float(min(caps))
+    return res
 
 
 def compose_direct_sum_r(

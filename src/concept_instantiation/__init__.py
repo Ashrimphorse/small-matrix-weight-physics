@@ -22,6 +22,7 @@ from small_matrix_rmt.instantiation import (
     ONEBIT_QUOTIENTS,
     PRIMITIVE1_REGIMES,
     ZP_AUX_MODES,
+    CenteredETFBlock,
     adaptive_mad_delta,
     angular_sector_1bit_target,
     assert_finite_json,
@@ -31,6 +32,7 @@ from small_matrix_rmt.instantiation import (
     compute_round_trip_defect,
     cyclic_parity_1bit_target,
     exact_kalman_filter_ou,
+    extract_orthogonal_sensitivity,
     generate_ou_sequence_dataset,
     generate_primitive1_dataset,
     generate_zp_split,
@@ -54,7 +56,7 @@ from small_matrix_rmt.instantiation import (
     trimmed_mse_loss,
 )
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "__version__",
@@ -93,6 +95,8 @@ __all__ = [
     "sha256_file",
     "assert_finite_json",
     "to_json_safe",
+    "CenteredETFBlock",
+    "extract_orthogonal_sensitivity",
     "SmallMLP",
     "SmallResMLP",
     "SmallTransformer",

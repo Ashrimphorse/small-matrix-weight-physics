@@ -12,6 +12,7 @@ from .operators import (
     ONEBIT_QUOTIENTS,
     PRIMITIVE1_REGIMES,
     ZP_AUX_MODES,
+    CenteredETFBlock,
     adaptive_mad_delta,
     angular_sector_1bit_target,
     assert_finite_json,
@@ -21,6 +22,7 @@ from .operators import (
     compute_round_trip_defect,
     cyclic_parity_1bit_target,
     exact_kalman_filter_ou,
+    extract_orthogonal_sensitivity,
     generate_ou_sequence_dataset,
     generate_primitive1_dataset,
     generate_zp_split,
@@ -83,4 +85,7 @@ __all__ = [
     "sha256_file",
     "assert_finite_json",
     "to_json_safe",
+    # v1.1.0: Theorems U5 & U8(c)
+    "CenteredETFBlock",
+    "extract_orthogonal_sensitivity",
 ]

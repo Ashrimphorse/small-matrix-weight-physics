@@ -1421,6 +1421,91 @@ def match_all_parameter_norms(
     }
 
 
+class SmallRecurrentTrunk(nn.Module):
+    """Multi-layer stateful GRU/RNN trunk exposing layer trajectories and canonical state_dict keys.
+
+    Matches ``small_matrix_rmt.runtime.NumpyFP64RecurrentTrunk.from_state_dict_numpy``
+    directly via ``rnn.weight_ih_l{i}`` / ``rnn.weight_hh_l{i}`` / ``head.{weight,bias}``.
+    """
+
+    def __init__(
+        self,
+        d_in: int,
+        d_hid: int,
+        n_layers: int = 3,
+        d_out: Optional[int] = 1,
+        cell: str = "gru",
+        bias: bool = True,
+    ) -> None:
+        super().__init__()
+        c = str(cell).lower()
+        if c not in ("gru", "rnn"):
+            raise ValueError(f"Unsupported cell {cell!r}; expected 'gru' or 'rnn'.")
+        if int(n_layers) < 1 or int(d_in) < 1 or int(d_hid) < 1:
+            raise ValueError("d_in, d_hid, and n_layers must all be positive integers.")
+        self.d_in = int(d_in)
+        self.d_hid = int(d_hid)
+        self.n_layers = int(n_layers)
+        self.d_out = None if (d_out is None or int(d_out) <= 0) else int(d_out)
+        self.cell = c
+        self.bias = bool(bias)
+        if c == "gru":
+            self.rnn: nn.Module = nn.GRU(
+                self.d_in, self.d_hid, num_layers=self.n_layers, batch_first=True, bias=self.bias
+            )
+        else:
+            self.rnn = nn.RNN(
+                self.d_in,
+                self.d_hid,
+                num_layers=self.n_layers,
+                nonlinearity="tanh",
+                batch_first=True,
+                bias=self.bias,
+            )
+        self.head: nn.Module = (
+            nn.Linear(self.d_hid, self.d_out, bias=self.bias)
+            if self.d_out is not None
+            else nn.Identity()
+        )
+
+    def _run_layer_seq(self, idx: int, u_seq: torch.Tensor) -> torch.Tensor:
+        w_ih = getattr(self.rnn, f"weight_ih_l{idx}")
+        w_hh = getattr(self.rnn, f"weight_hh_l{idx}")
+        b_ih = getattr(self.rnn, f"bias_ih_l{idx}", None)
+        b_hh = getattr(self.rnn, f"bias_hh_l{idx}", None)
+        bsz, seq_len, _ = u_seq.shape
+        gi_seq = F.linear(u_seq, w_ih, b_ih)
+        h = torch.zeros((bsz, self.d_hid), device=u_seq.device, dtype=u_seq.dtype)
+        outs: List[torch.Tensor] = []
+        d = self.d_hid
+        for t in range(seq_len):
+            gi = gi_seq[:, t, :]
+            gh = F.linear(h, w_hh, b_hh)
+            if self.cell == "rnn":
+                h = torch.tanh(gi + gh)
+            else:
+                r = torch.sigmoid(gi[:, :d] + gh[:, :d])
+                z = torch.sigmoid(gi[:, d : 2 * d] + gh[:, d : 2 * d])
+                n = torch.tanh(gi[:, 2 * d :] + r * gh[:, 2 * d :])
+                h = (1.0 - z) * n + z * h
+            outs.append(h)
+        return torch.stack(outs, dim=1)
+
+    def forward_states(self, x: torch.Tensor) -> List[torch.Tensor]:
+        """Return per-layer hidden trajectory tensors ``[h_seq_0, ..., h_seq_{L-1}]``."""
+        if x.ndim != 3 or int(x.shape[2]) != self.d_in:
+            raise ValueError(f"Expected 3D input (B, T, {self.d_in}), got {tuple(x.shape)}.")
+        states: List[torch.Tensor] = []
+        u = x
+        for i in range(self.n_layers):
+            u = self._run_layer_seq(i, u)
+            states.append(u)
+        return states
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.head(self.forward_states(x)[-1])
+
+
 __all__ = [
     "HOMOGENEOUS_ACTIVATIONS",
     "SMOOTH_ACTIVATIONS",
@@ -1429,6 +1514,7 @@ __all__ = [
     "SmallMLP",
     "PreRMSNormResBlock",
     "SmallResMLP",
+    "SmallRecurrentTrunk",
     "PreRMSNormTransformerBlock",
     "SmallTransformer",
     "SmallViT",
